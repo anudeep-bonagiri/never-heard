@@ -5,7 +5,7 @@
 //   const booted = await boot("#agent-app", {...});   // the reference runtime
 //   attach(booted, { endpoint: "/api/report" });
 //
-// What leaves the browser: only the topic lines the visitor saw and kept, and only after
+// What Never Heard itself sends (the visitor's question still goes to the AI model that answers it): only the topic lines the visitor saw and kept, and only after
 // the runtime's own confirmation for an irreversible action.
 
 const STOP = new Set(("a an the and or but if then so of to in on at by for from with about into over as is are was were be been am do does did " +
@@ -186,7 +186,7 @@ export function attach(booted, options = {}) {
     const title = document.createElement("h3");
     title.textContent = "The assistant could not help with this. Tell the owner?";
     const where = document.createElement("p");
-    where.textContent = `Only the lines below go to ${endpoint.origin}${endpoint.pathname}. Your question and the reply stay in this browser. You will be asked once per visit.`;
+    where.textContent = `Only the lines below go to ${endpoint.origin}${endpoint.pathname}. Your question already went to the AI model that answered it. The full question and reply are not sent to the owner. You will be asked once per visit.`;
     const list = document.createElement("ul");
     for (const miss of state.misses) {
       const item = document.createElement("li");
