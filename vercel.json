@@ -1,7 +1,44 @@
 {
-  "outputDirectory": "site",
+  "$schema": "https://openapi.vercel.sh/vercel.json",
   "headers": [
-    { "source": "/(agent-manifest.json|links.json)", "headers": [{ "key": "Access-Control-Allow-Origin", "value": "*" }] }
+    {
+      "source": "/(.*)",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex"
+        },
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "strict-origin-when-cross-origin"
+        }
+      ]
+    }
   ],
-  "functions": { "api/network.js": { "includeFiles": "site/network.base.json" } }
+  "redirects": [
+    {
+      "source": "/",
+      "destination": "/hackathon/open-agentic-web",
+      "permanent": false
+    }
+  ],
+  "framework": null,
+  "buildCommand": "node deploy/prepare.mjs",
+  "outputDirectory": "_out",
+  "installCommand": "",
+  "functions": {
+    "api/network.js": {
+      "includeFiles": "site/network.base.json"
+    }
+  },
+  "rewrites": [
+    {
+      "source": "/hackathon/open-agentic-web/api/:p*",
+      "destination": "/api/:p*"
+    }
+  ]
 }
