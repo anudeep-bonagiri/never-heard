@@ -37,3 +37,18 @@ NOTE  A real model answer reaches page code
       NOT RUN. OTARI_API_KEY is missing. Set it with `hack secret set OTARI_API_KEY`, then `hack secret env`, then `npm run spike`.
 11 passed, 0 failed, 2 notes. Ran without a key on purpose: the real model step is not proven.
 ```
+
+## 2026-12-23 22:37 PASS command: `npm run -s e2e`
+Commit: 08a3e4d
+Exit 0 in 3 s
+```
+status: The assistant needs an AI provider key before it can answer. Add it in AI model settings.
+store : Supabase is not connected. Rows are kept in this dev server's memory and are lost when it stops. This is a test setup, not the live product.
+card  : "The assistant could not help with this. Tell the owner?\n\nOnly the lines below go to http://127.0.0.1:54911/api/report. Your question and the reply stay in this browser. You will be asked once per visit.\n\nTopic: park. No answer found.\nRemove\nTopic: bring dog. Not in the site's published facts.\nRemove\nReview and sendNo, send nothing"
+runtime dialog: "Review actions never_heard_report — http://127.0.0.1:54911 (irreversible) Send only these topic lines to this site's own address /api/report, so the owner can add the missing answer. No question text, no answer text and no visitor details are sent. It cannot be taken back once sent. { \"lines\": [ \"Topic: park. No answer found.\" ] } Confirm actionsCancel"
+card after: "Sent 1 line. Thank you."
+owner : "Week 2026-W52\n\npark: 1 visitor (said it did not know)\n\nAdd answer"
+owner after answer: "Week 2026-W52\n\npark: 1 visitor (said it did not know)\n\nYour answer, live for the next question: Free parking behind the shop on Ropewalk.\n\nAdd answer"
+ledger: "Supabase is not connected. Rows are kept in this dev server's memory and are lost when it stops. This is a test setup, not the live product. 2 rows.\n\nRow\tWeek\tKind\tTopic\tOwner's line\n1\t2026-W52\tno_answer\tpark\t\n2\t2026-W52\tanswer\tpark\tFree parking behind the shop on Ropewalk."
+E2E PASS
+```
