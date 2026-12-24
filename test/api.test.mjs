@@ -1,0 +1,66 @@
+// API tests on the in-memory store. Run: npm test
+import assert from "node:assert/strict";
+import test from "node:test";
+import { Readable } from "node:stream";
+delete process.env.SUPABASE_URL;
+delete process.env.VERCEL;
+const { clearMemory } = await import("../api/_store.js");
+const report = (await import("../api/report.js")).default;
+const rows = (await import("../api/rows.js")).default;
+const answer = (await import("../api/answer.js")).default;
+const network = (await import("../api/network.js")).default;
+
+async function call(handler, method, body, headers = {}) {
+  const req = Readable.from(body === undefined ? [] : [JSON.stringify(body)]);
+  req.method = method; req.headers = headers;
+  let status = 0, text = "";
+  const res = { writeHead(code) { status = code; return res; }, end(data) { text = data; } };
+  await handler(req, res);
+  return { status, body: JSON.parse(text) };
+}
+
+test("a report stores topic, kind and week, and nothing else", async () => {
+  clearMemory();
+  const sent = await call(report, "POST", { lines: ["Topic: gluten-free. No answer found."], question: "secret text", visitor: "x" });
+  assert.deepEqual(sent, { status: 200, body: { ok: true, stored: 1 } });
+  const ledger = await call(rows, "GET");
+  assert.equal(ledger.body.store, "memory");
+  assert.equal(ledger.body.rows.length, 1);
+  assert.deepEqual(Object.keys(ledger.body.rows[0]).sort(), ["id", "kind", "line", "topic", "week"]);
+  assert.equal(ledger.body.rows[0].topic, "gluten-free");
+  assert.equal(ledger.body.rows[0].line, null);
+  assert.match(ledger.body.rows[0].week, /^\d{4}-W\d{2}$/);
+});
+
+test("free text is refused and stores nothing", async () => {
+  clearMemory();
+  for (const lines of [["Do you have gluten-free options?"], ["Topic: gluten-free. No answer found.", "my phone is 555 0100"], [], "x"]) {
+    assert.equal((await call(report, "POST", { lines })).status, 400);
+  }
+  assert.equal((await call(rows, "GET")).body.rows.length, 0);
+});
+
+test("an owner's line reaches the published network", async () => {
+  clearMemory();
+  const before = await call(network, "GET");
+  assert.ok(!JSON.stringify(before.body).includes("Free parking behind"));
+  assert.equal((await call(answer, "POST", { topic: "park", line: "Free parking behind the shop on Ropewalk." })).status, 200);
+  const after = await call(network, "GET");
+  assert.ok(after.body.tools[0].instructions.includes("- About park: Free parking behind the shop on Ropewalk."));
+  assert.equal((await call(answer, "POST", { topic: "Bad Topic!", line: "x y z" })).status, 400);
+});
+
+test("with OWNER_TOKEN set, an answer needs the token", async () => {
+  process.env.OWNER_TOKEN = "t";
+  assert.equal((await call(answer, "POST", { topic: "wifi", line: "Free wifi inside." })).status, 401);
+  assert.equal((await call(answer, "POST", { topic: "wifi", line: "Free wifi inside." }, { "x-owner-token": "t" })).status, 200);
+  delete process.env.OWNER_TOKEN;
+});
+
+test("on Vercel with no Supabase keys, nothing is stored and the reply says so", async () => {
+  process.env.VERCEL = "1";
+  const sent = await call(report, "POST", { lines: ["Topic: wifi. No answer found."] });
+  assert.equal(sent.status, 503);
+  assert.equal(sent.body.reason, "Storage is not connected.");
+  delete process.env.VERCEL;
+});

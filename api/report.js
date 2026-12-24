@@ -1,0 +1,24 @@
+// POST /api/report {lines: [...]}: the only way a visitor's browser writes to the site.
+// It keeps a topic, a kind and a week from each line and drops everything else. A line
+// that is not in the exact form the visitor's card shows is refused, so free text
+// cannot get in.
+import { parseLine, weekOf } from "../site/never-heard.js";
+import { addRows } from "./_store.js";
+import { readJson, send } from "./_http.js";
+
+export default async function handler(req, res) {
+  if (req.method !== "POST") return send(res, 405, { ok: false, reason: "Use POST." });
+  let body;
+  try { body = await readJson(req); } catch { return send(res, 400, { ok: false, reason: "The body is not JSON." }); }
+  const lines = body?.lines;
+  if (!Array.isArray(lines) || !lines.length || lines.length > 8) return send(res, 400, { ok: false, reason: "Send 1 to 8 lines." });
+  const parsed = lines.map(parseLine);
+  if (parsed.some((row) => !row)) return send(res, 400, { ok: false, reason: "A line is not a topic line." });
+  const week = weekOf(new Date());
+  try {
+    await addRows(parsed.map((row) => ({ topic: row.topic, kind: row.kind, week, line: null })));
+  } catch (error) {
+    return send(res, 503, { ok: false, reason: error.message });
+  }
+  return send(res, 200, { ok: true, stored: parsed.length });
+}
