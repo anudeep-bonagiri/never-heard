@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Never Heard: public ledger</title>
+    <link rel="stylesheet" href="styles.css">
+    <script type="module" src="ledger.js"></script>
+  </head>
+  <body>
+    <header>
+      <h1>Public ledger</h1>
+      <p>Every row this site has ever stored. A row is a topic, a kind and a week. An owner's answer also has its line. There is no other table.</p>
+      <p><a href="./">Back to the drill</a></p>
+    </header>
+    <main>
+      <p id="store-status" class="label" role="status">Loading…</p>
+      <table>
+        <thead><tr><th>Row</th><th>Week</th><th>Kind</th><th>Topic</th><th>Owner's line</th></tr></thead>
+        <tbody id="ledger-rows"></tbody>
+      </table>
+    </main>
+  </body>
+</html>

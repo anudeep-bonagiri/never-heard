@@ -1,0 +1,7 @@
+{
+  "outputDirectory": "site",
+  "headers": [
+    { "source": "/(agent-manifest.json|links.json)", "headers": [{ "key": "Access-Control-Allow-Origin", "value": "*" }] }
+  ],
+  "functions": { "api/network.js": { "includeFiles": "site/network.base.json" } }
+}

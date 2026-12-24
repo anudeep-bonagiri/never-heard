@@ -5,6 +5,7 @@
   "scripts": {
     "spike": "node spike/run.mjs",
     "test": "node --test \"test/*.test.mjs\"",
-    "dev": "node scripts/dev.mjs"
+    "dev": "node scripts/dev.mjs",
+    "e2e": "node scripts/e2e.mjs"
   }
 }

@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Never Heard: learn what your site's agent could not answer</title>
+    <link rel="stylesheet" href="styles.css">
+    <script type="module" src="site.js"></script>
+  </head>
+  <body>
+    <header>
+      <h1>Never Heard</h1>
+      <p>Your site's agent runs in the visitor's browser, so you never see what it could not answer. Never Heard is one file. It spots a miss in page code, asks the visitor once, and sends only the topic lines they approve.</p>
+      <p><a href="ledger.html">Public ledger: every row this site has ever stored</a></p>
+    </header>
+    <main class="panes">
+      <section class="pane" aria-labelledby="visitor-heading">
+        <h2 id="visitor-heading">Visitor: ask the shop's assistant</h2>
+        <p class="label">Sample shop from the organisers' examples (Little Oven Pizza, Marrow Point). It is not a real business.</p>
+        <div id="shop-facts">
+          <p>9 Ropewalk, Marrow Point. Phone 555-0188. Open Tuesday to Sunday, 12 pm to 9 pm. Closed on Mondays. Pickup or delivery.</p>
+          <p>Margherita $12.00 (vegetarian). Pepperoni $14.00. Garden Veggie $13.50 (vegetarian, gluten-free crust). Roasted Veg $13.00 (vegan). All pizzas are 12 inches.</p>
+        </div>
+        <p>Try: <button type="button" class="try">Which pizzas are vegan?</button> <button type="button" class="try">Do you have parking?</button> <button type="button" class="try">Can I bring my dog?</button></p>
+        <p id="assistant-status" role="status">Connecting the assistant…</p>
+        <p id="funding-status" class="label">Site-paid questions: not connected. The assistant needs your own AI provider key, set in AI model settings below.</p>
+        <div id="agent-app">
+          <div data-ns-slot="header"></div>
+          <details class="assistant-settings">
+            <summary>⚙ AI model settings</summary>
+            <div data-ns-slot="settings"></div>
+          </details>
+          <div data-ns-slot="chat"></div>
+          <div data-ns-slot="agents" hidden></div>
+        </div>
+        <div id="never-heard-mount"></div>
+      </section>
+      <section class="pane" aria-labelledby="owner-heading">
+        <h2 id="owner-heading">Owner: what visitors could not get answered</h2>
+        <p id="store-status" class="label" role="status">Checking storage…</p>
+        <div id="owner-weeks"></div>
+      </section>
+    </main>
+  </body>
+</html>

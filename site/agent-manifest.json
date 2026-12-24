@@ -1,0 +1,31 @@
+{
+  "brand": "Little Oven Pizza Assistant",
+  "networks": [
+    {
+      "name": "little_oven_facts",
+      "front_man": "shop_assistant",
+      "hocon": "./api/network",
+      "description": "Ask about Little Oven Pizza: the menu, dietary labels, the address and the opening hours.",
+      "tags": ["agentified-website"],
+      "sample_queries": ["Which pizzas are vegan?", "When are you open?", "Do you have parking?"]
+    }
+  ],
+  "llm_router": {
+    "base_url": "https://api.otari.ai/api/v1",
+    "mock": false,
+    "byok_router": "https://api.otari.ai/api/v1"
+  },
+  "allowed_peers": [],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "Local agents and page-local actions only."
+  },
+  "theme": { "primary": "#a63220" },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": false,
+    "direct_byok": true
+  }
+}
