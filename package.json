@@ -1,0 +1,8 @@
+{
+  "name": "never-heard",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "spike": "node spike/run.mjs"
+  }
+}
