@@ -1,0 +1,248 @@
+// never-heard.js: one file a conforming agent site adds so its owner learns what the
+// agent could not answer. Page code spots the miss. No model call, no transcript.
+//
+//   import { attach } from "./never-heard.js";
+//   const booted = await boot("#agent-app", {...});   // the reference runtime
+//   attach(booted, { endpoint: "/api/report" });
+//
+// What leaves the browser: only the topic lines the visitor saw and kept, and only after
+// the runtime's own confirmation for an irreversible action.
+
+const STOP = new Set(("a an the and or but if then so of to in on at by for from with about into over as is are was were be been am do does did " +
+  "have has had having can could will would shall should may might must i me my we our us you your it its they them their this that these those " +
+  "there here what which who whom when where why how any some no not yes also just only very much many more most please thanks thank hi hello hey " +
+  "get got give take make made need needs want wants like know tell say ask show find see look use offer offers sell sells option options thing things " +
+  "available possible way kind type sort one two shop store site place time today tomorrow now ever still let lets am pm ok okay").split(" "));
+
+const ADMITS = /\b(i (do not|don't|dont) know|i (am|'m) not sure|i (do not|don't) have (that|this|any|the|enough) (information|info|details|data)|(no|not any) information (on|about)|i (cannot|can't|could not|couldn't) (find|answer|tell|say|confirm)|unable to (find|answer|confirm)|not (mentioned|listed|covered|something i (know|have)))/i;
+
+function rawWords(text) {
+  return String(text).toLowerCase().replace(/[’']/g, "").match(/[a-z0-9]+(?:-[a-z0-9]+)*/g) || [];
+}
+
+/** Lower-case words, with hyphenated words kept whole and plain endings removed. */
+export function terms(text) {
+  return rawWords(text).map(stem);
+}
+
+function stem(word) {
+  if (word.includes("-")) return word.split("-").map(stem).join("-");
+  if (word.length > 5 && word.endsWith("ing")) return word.slice(0, -3);
+  if (word.length > 4 && word.endsWith("ies")) return word.slice(0, -3) + "y";
+  if (word.length > 4 && word.endsWith("ed")) return word.slice(0, -2);
+  if (word.length > 4 && word.endsWith("es") && /(s|x|z|ch|sh)es$/.test(word)) return word.slice(0, -2);
+  if (word.length > 3 && word.endsWith("s") && !word.endsWith("ss")) word = word.slice(0, -1);
+  // "close" and "closed" meet at "clos".
+  if (word.length > 4 && word.endsWith("e")) return word.slice(0, -1);
+  return word;
+}
+
+/** The words of a question that carry its subject. */
+export function keyTerms(question) {
+  const seen = new Set();
+  for (const raw of rawWords(question)) {
+    if (raw.length < 3 || /^\d+$/.test(raw)) continue;
+    if (raw.split("-").every((part) => STOP.has(part))) continue;
+    seen.add(stem(raw));
+  }
+  return [...seen];
+}
+
+/** A set of every word in the site's published text, built once. */
+export function corpusOf(...texts) {
+  const set = new Set();
+  for (const text of texts) {
+    for (const term of terms(text)) {
+      set.add(term);
+      // "gluten-free" in the text also answers "gluten free" and "gluten".
+      if (term.includes("-")) { for (const part of term.split("-")) set.add(part); set.add(term.replace(/-/g, "")); }
+    }
+  }
+  return set;
+}
+
+function covered(term, corpus) {
+  if (corpus.has(term) || corpus.has(term.replace(/-/g, ""))) return true;
+  // "deliver" is covered by "delivery": one word starts the other, five letters or more.
+  if (term.length >= 5) for (const word of corpus) if (word.length >= 5 && (word.startsWith(term) || term.startsWith(word))) return true;
+  return term.includes("-") && term.split("-").every((part) => corpus.has(part) || STOP.has(part));
+}
+
+/**
+ * Decide whether one answer is a miss.
+ * no_answer: the agent said it did not know.
+ * not_in_site: the agent answered, but half or more of the question's subject words appear
+ * nowhere in the site's published text, so nothing stands behind the answer.
+ * Returns null, or {kind, topic}.
+ */
+export function detectMiss({ question, answer, corpus }) {
+  const keys = keyTerms(question);
+  if (!keys.length) return null;
+  const missing = keys.filter((term) => !covered(term, corpus));
+  if (ADMITS.test(String(answer))) return { kind: "no_answer", topic: topicOf(missing.length ? missing : keys) };
+  if (missing.length * 2 >= keys.length) return { kind: "not_in_site", topic: topicOf(missing) };
+  return null;
+}
+
+/** At most three subject words. This is all that ever names the question. */
+export function topicOf(list) {
+  return list.slice(0, 3).join(" ").slice(0, 40);
+}
+
+export const KIND_TEXT = { no_answer: "No answer found.", not_in_site: "Not in the site's published facts." };
+
+export function lineFor(miss) {
+  return `Topic: ${miss.topic}. ${KIND_TEXT[miss.kind]}`;
+}
+
+/** Read a line back into {topic, kind}, or null. The server uses the same rule. */
+export function parseLine(line) {
+  const hit = /^Topic: ([a-z0-9][a-z0-9 -]{0,39})\. (No answer found\.|Not in the site's published facts\.)$/.exec(String(line));
+  if (!hit) return null;
+  return { topic: hit[1], kind: hit[2] === KIND_TEXT.no_answer ? "no_answer" : "not_in_site" };
+}
+
+/** ISO week, such as 2026-W52. */
+export function weekOf(date = new Date()) {
+  const d = new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate()));
+  const day = d.getUTCDay() || 7;
+  d.setUTCDate(d.getUTCDate() + 4 - day);
+  const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
+  const week = Math.ceil(((d - yearStart) / 86400000 + 1) / 7);
+  return `${d.getUTCFullYear()}-W${String(week).padStart(2, "0")}`;
+}
+
+/**
+ * Wire Never Heard to a booted reference runtime.
+ * booted: what the runtime's boot() returned ({engine, trace, actions}).
+ * options.endpoint: same-origin URL that receives the lines. options.mount: where the
+ * card goes. options.pageText: () => string, the site's visible facts.
+ */
+export function attach(booted, options = {}) {
+  const { engine, trace } = booted;
+  const endpoint = new URL(options.endpoint || "/api/report", location.href);
+  if (endpoint.origin !== location.origin) throw new Error("Never Heard only reports to the site's own origin.");
+  const mount = options.mount || document.body;
+  const state = { misses: [], asked: false, question: "", answer: "", corpus: null };
+
+  const ref = booted.actions.register({
+    name: "never_heard_report",
+    description: `Send only these topic lines to this site's own address ${endpoint.pathname}, so the owner can add the missing answer. No question text, no answer text and no visitor details are sent. It cannot be taken back once sent.`,
+    effect: "irreversible",
+    inputSchema: {
+      type: "object", additionalProperties: false, required: ["lines"],
+      properties: { lines: { type: "array", minItems: 1, maxItems: 8, items: { type: "string", maxLength: 90 } } },
+    },
+    execute: async (args) => {
+      const response = await fetch(endpoint, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ lines: args.lines }) });
+      return { httpStatus: response.status, ...(await response.json().catch(() => ({}))) };
+    },
+  });
+
+  async function corpus() {
+    // Published network text, fetched as any caller would, plus the page's visible text.
+    const top = engine.top;
+    const url = new URL(top.manifest.networks[0].hocon, top.base.replace(/\/?$/, "/"));
+    const networkText = await fetch(url, { credentials: "omit" }).then((r) => r.text());
+    const pageText = options.pageText ? options.pageText() : "";
+    return corpusOf(networkText, pageText);
+  }
+
+  async function check(question, answer) {
+    state.corpus = state.corpus || await corpus();
+    const miss = detectMiss({ question, answer, corpus: state.corpus });
+    if (!miss) return null;
+    if (!state.misses.some((m) => m.topic === miss.topic && m.kind === miss.kind)) state.misses.push(miss);
+    if (!state.asked) showCard();
+    return miss;
+  }
+
+  // The runtime's trace gives page code each question and each answer. Nothing is kept
+  // after the check: only the topic words stay, in this tab's memory.
+  trace.addEventListener("event", (event) => {
+    const ev = event.detail;
+    if (ev.kind === "run" && ev.phase === "start") { state.question = ev.input || ""; state.answer = ""; }
+    if (ev.kind === "agent_result" && typeof ev.text === "string") state.answer = ev.text;
+    if (ev.kind === "run" && ev.phase === "end" && ev.status !== "error") {
+      const question = state.question, answer = state.answer || ev.answerPreview || "";
+      state.question = ""; state.answer = "";
+      check(question, answer).catch((error) => console.error("Never Heard check failed", error));
+    }
+  });
+
+  let card = null;
+  function showCard() {
+    if (card) { renderLines(); return; }
+    card = document.createElement("section");
+    card.className = "never-heard-card";
+    card.setAttribute("role", "group");
+    card.setAttribute("aria-label", "Tell the owner what was missing");
+    mount.append(card);
+    renderLines();
+  }
+
+  function renderLines() {
+    card.replaceChildren();
+    const title = document.createElement("h3");
+    title.textContent = "The assistant could not help with this. Tell the owner?";
+    const where = document.createElement("p");
+    where.textContent = `Only the lines below go to ${endpoint.origin}${endpoint.pathname}. Your question and the reply stay in this browser. You will be asked once per visit.`;
+    const list = document.createElement("ul");
+    for (const miss of state.misses) {
+      const item = document.createElement("li");
+      const text = document.createElement("span");
+      text.textContent = lineFor(miss);
+      const remove = document.createElement("button");
+      remove.type = "button";
+      remove.textContent = "Remove";
+      remove.setAttribute("aria-label", `Remove line: ${lineFor(miss)}`);
+      remove.addEventListener("click", () => {
+        state.misses = state.misses.filter((m) => m !== miss);
+        if (state.misses.length) renderLines(); else finish("Nothing was sent.");
+      });
+      item.append(text, remove);
+      list.append(item);
+    }
+    const yes = document.createElement("button");
+    yes.type = "button";
+    yes.className = "never-heard-yes";
+    yes.textContent = "Review and send";
+    yes.addEventListener("click", send);
+    const no = document.createElement("button");
+    no.type = "button";
+    no.textContent = "No, send nothing";
+    no.addEventListener("click", () => finish("Nothing was sent."));
+    card.append(title, where, list, yes, no);
+  }
+
+  function finish(message) {
+    state.asked = true;
+    state.misses = [];
+    card.replaceChildren();
+    const note = document.createElement("p");
+    note.textContent = message;
+    card.append(note);
+  }
+
+  async function send() {
+    const lines = state.misses.map(lineFor);
+    try {
+      // The runtime validates the lines and shows its own confirmation with the
+      // destination and the exact payload. A "no" there returns null and sends nothing.
+      const plan = engine.actions.prepare({ kind: "action", action: ref, arguments: { lines } });
+      const receipts = await engine.actions.execute(plan, engine.onActionConfirm, crypto.randomUUID());
+      if (!receipts) { finish("Nothing was sent."); return; }
+      const result = receipts[0]?.result;
+      if (receipts[0]?.status === "succeeded" && result?.ok) {
+        finish(`Sent ${result.stored} line${result.stored === 1 ? "" : "s"}. Thank you.`);
+        window.dispatchEvent(new CustomEvent("never-heard:sent", { detail: { lines } }));
+      } else {
+        finish(`Not sent. ${result?.reason || receipts[0]?.error || "The site did not accept the lines."}`);
+      }
+    } catch (error) {
+      finish(`Not sent. ${error.message}`);
+    }
+  }
+
+  return { ref, check, state };
+}

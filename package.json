@@ -3,6 +3,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "spike": "node spike/run.mjs"
+    "spike": "node spike/run.mjs",
+    "test": "node --test \"test/*.test.mjs\"",
+    "dev": "node scripts/dev.mjs"
   }
 }
