@@ -1,7 +1,9 @@
 // POST /api/report {lines: [...]}: the only way a visitor's browser writes to the site.
 // It keeps a topic, a kind and a week from each line and drops everything else. A line
-// that is not in the exact form the visitor's card shows is refused, so free text
-// cannot get in. One address gets 10 posts at once, then one every 6 seconds.
+// that is not in the exact form the visitor's card shows is refused. A topic is stored
+// only if it is a name in TOPICS (site/never-heard.js). Any other topic is stored as
+// "other", so no caller can write words of their own. A topic is stored once per post.
+// One address gets 10 posts at once, then one every 6 seconds.
 import { parseLine, weekOf } from "../site/never-heard.js";
 import { addRows } from "./_store.js";
 import { allow, readJson, send } from "./_http.js";
@@ -13,8 +15,9 @@ export default async function handler(req, res) {
   try { body = await readJson(req); } catch { return send(res, 400, { ok: false, reason: "The body is not JSON." }); }
   const lines = body?.lines;
   if (!Array.isArray(lines) || !lines.length || lines.length > 8) return send(res, 400, { ok: false, reason: "Send 1 to 8 lines." });
-  const parsed = lines.map(parseLine);
-  if (parsed.some((row) => !row)) return send(res, 400, { ok: false, reason: "A line is not a topic line." });
+  const read = lines.map(parseLine);
+  if (read.some((row) => !row)) return send(res, 400, { ok: false, reason: "A line is not a topic line." });
+  const parsed = read.filter((row, at) => read.findIndex((other) => other.topic === row.topic) === at);
   const week = weekOf(new Date());
   try {
     await addRows(parsed.map((row) => ({ topic: row.topic, kind: row.kind, week, line: null })));

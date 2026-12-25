@@ -2,7 +2,7 @@
 // network endpoint serves it to the next visitor's agent.
 // The request must carry OWNER_TOKEN. With no token set on the server, nobody can add a
 // shared answer. On the public drill a visitor's answer stays in their own tab (site/owner.js).
-import { weekOf } from "../site/never-heard.js";
+import { listed, weekOf } from "../site/never-heard.js";
 import { addRows } from "./_store.js";
 import { timingSafeEqual } from "node:crypto";
 import { allow, readJson, send } from "./_http.js";
@@ -18,7 +18,7 @@ export default async function handler(req, res) {
   try { body = await readJson(req); } catch { return send(res, 400, { ok: false, reason: "The body is not JSON." }); }
   const topic = String(body?.topic || "").trim();
   const line = String(body?.line || "").replace(/\s+/g, " ").trim();
-  if (!/^[a-z][a-z-]*(?: [a-z][a-z-]*){0,2}$/.test(topic) || topic.length > 40) return send(res, 400, { ok: false, reason: "Unknown topic." });
+  if (!listed(topic)) return send(res, 400, { ok: false, reason: "Unknown topic." });
   if (line.length < 3 || line.length > 200) return send(res, 400, { ok: false, reason: "Write one line of 3 to 200 characters." });
   try {
     await addRows([{ topic, kind: "answer", week: weekOf(new Date()), line }]);

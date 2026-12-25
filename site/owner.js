@@ -54,7 +54,8 @@ export async function renderOwner(root, status, onAnswer) {
       const item = document.createElement("li");
       const label = document.createElement("p");
       const kinds = [...entry.kinds].map((k) => (k === "no_answer" ? "said it did not know" : "answered with nothing behind it")).join(", ");
-      label.textContent = `${entry.topic}: ${entry.count} ${entry.count === 1 ? "visitor" : "visitors"} (${kinds})`;
+      // A count of reports, not of people: the site keeps nothing that tells two visitors apart.
+      label.textContent = `${entry.topic}: ${entry.count} visitor ${entry.count === 1 ? "report" : "reports"} (${kinds})`;
       label.className = "topic-count";
       item.append(label);
       for (const line of entry.answers) {
@@ -68,6 +69,13 @@ export async function renderOwner(root, status, onAnswer) {
         done.className = "answered";
         done.textContent = `Your answer, in this tab only: ${row.line}`;
         item.append(done);
+      }
+      if (entry.topic === "other") {
+        const why = document.createElement("p");
+        why.textContent = "Subjects outside the topic list. They are counted, not named, so there is no one answer to add.";
+        item.append(why);
+        list.append(item);
+        continue;
       }
       const form = document.createElement("form");
       const input = document.createElement("input");

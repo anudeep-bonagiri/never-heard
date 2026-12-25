@@ -95,25 +95,81 @@ function covered(term, corpus) {
 }
 
 /**
+ * Every topic a line can name. Left: the name the visitor and the owner see. Right: the
+ * question words that lead to it. The card and the site's function both read this list,
+ * so no other word can reach the owner or the ledger. A subject that is not here is
+ * counted as "other". To hear about a new subject, add a line.
+ */
+export const TOPICS = {
+  parking: "parking park garage",
+  dogs: "dog pet puppy",
+  wifi: "wifi wi-fi internet",
+  "gift cards": "gift voucher",
+  catering: "cater catering wedding party event",
+  "gluten-free": "gluten gluten-free celiac coeliac",
+  vegan: "vegan plant-based",
+  vegetarian: "vegetarian veggie",
+  allergens: "allergen allergy allergic nut peanut dairy lactose",
+  halal: "halal",
+  kosher: "kosher",
+  delivery: "delivery deliver shipping ship courier",
+  pickup: "pickup pick-up collect collection takeaway takeout",
+  hours: "hours open opening close closing holiday",
+  location: "address location direction map",
+  contact: "contact phone telephone email",
+  prices: "price cost fee charge cheap expensive",
+  payment: "payment pay cash card contactless invoice",
+  refunds: "refund return exchange",
+  booking: "booking book reserve reservation appointment table",
+  seating: "seating seat outdoor patio terrace",
+  accessibility: "accessibility accessible wheelchair ramp step-free",
+  toilets: "toilet restroom bathroom",
+  children: "children child kid baby highchair",
+  menu: "menu dish special ingredient",
+  drinks: "drink beer wine alcohol coffee",
+  discounts: "discount coupon deal student",
+  jobs: "job hiring vacancy career",
+  sizes: "size large small",
+  orders: "order tracking",
+  stock: "stock",
+  repairs: "repair warranty",
+  smoking: "smoking smoke vape",
+};
+const OTHER = "other";
+const TOPIC_OF = new Map();
+for (const [name, words] of Object.entries(TOPICS)) for (const word of words.split(" ")) TOPIC_OF.set(stem(word), name);
+
+/** True for a name in TOPICS. "other" is not one: it is where everything else goes. */
+export function listed(topic) {
+  return Object.hasOwn(TOPICS, topic);
+}
+
+/** The listed topic for the first subject word that has one, or null. */
+export function topicOf(list) {
+  for (const term of list) {
+    const hit = TOPIC_OF.get(term) || term.split("-").map((part) => TOPIC_OF.get(part)).find(Boolean);
+    if (hit) return hit;
+  }
+  return null;
+}
+
+/**
  * Decide whether one answer is a miss.
  * no_answer: the agent said it did not know.
  * not_in_site: the agent answered, but half or more of the question's subject words appear
  * nowhere in the site's published text, so nothing stands behind the answer.
- * Returns null, or {kind, topic}.
+ * An empty answer is a failed run, not a miss.
+ * Returns null, or {kind, topic}. The topic is a name from TOPICS, or "other".
  */
 export function detectMiss({ question, answer, corpus }) {
+  if (!String(answer ?? "").trim()) return null;
   const keys = keyTerms(question, corpus);
   // The agent said it did not know, and every subject word was private: count it, name nothing.
-  if (!keys.length) return privateWords(question, corpus).size && ADMITS.test(String(answer)) ? { kind: "no_answer", topic: "other" } : null;
+  if (!keys.length) return privateWords(question, corpus).size && ADMITS.test(String(answer)) ? { kind: "no_answer", topic: OTHER } : null;
   const missing = keys.filter((term) => !covered(term, corpus));
-  if (ADMITS.test(String(answer))) return { kind: "no_answer", topic: topicOf(missing.length ? missing : keys) };
-  if (missing.length * 2 >= keys.length) return { kind: "not_in_site", topic: topicOf(missing) };
+  if (ADMITS.test(String(answer))) return { kind: "no_answer", topic: topicOf(missing) || topicOf(keys) || OTHER };
+  if (missing.length * 2 >= keys.length) return { kind: "not_in_site", topic: topicOf(missing) || OTHER };
   return null;
-}
-
-/** At most three subject words. This is all that ever names the question. */
-export function topicOf(list) {
-  return list.slice(0, 3).join(" ").slice(0, 40);
 }
 
 export const KIND_TEXT = { no_answer: "No answer found.", not_in_site: "Not in the site's published facts." };
@@ -122,11 +178,14 @@ export function lineFor(miss) {
   return `Topic: ${miss.topic}. ${KIND_TEXT[miss.kind]}`;
 }
 
-/** Read a line back into {topic, kind}, or null. The server uses the same rule: at most three words, letters and hyphens only. */
+/**
+ * Read a line back into {topic, kind}, or null when it is not in the card's form. The
+ * server uses this. A topic that is not in TOPICS comes back as "other", whatever was posted.
+ */
 export function parseLine(line) {
   const hit = /^Topic: ([a-z][a-z-]*(?: [a-z][a-z-]*){0,2})\. (No answer found\.|Not in the site's published facts\.)$/.exec(String(line));
   if (!hit || hit[1].length > 40) return null;
-  return { topic: hit[1], kind: hit[2] === KIND_TEXT.no_answer ? "no_answer" : "not_in_site" };
+  return { topic: listed(hit[1]) ? hit[1] : OTHER, kind: hit[2] === KIND_TEXT.no_answer ? "no_answer" : "not_in_site" };
 }
 
 /** ISO week, such as 2026-W52. */
@@ -180,8 +239,10 @@ export function attach(booted, options = {}) {
     state.corpus = state.corpus || await corpus();
     const miss = detectMiss({ question, answer, corpus: state.corpus });
     if (!miss) return null;
-    if (!state.misses.some((m) => m.topic === miss.topic && m.kind === miss.kind)) state.misses.push(miss);
-    if (!state.asked) showCard();
+    // One line per topic per visit, however often it is asked and whichever kind came first.
+    if (state.asked) return miss;
+    if (!state.misses.some((m) => m.topic === miss.topic)) state.misses.push(miss);
+    showCard();
     return miss;
   }
 
@@ -207,6 +268,9 @@ export function attach(booted, options = {}) {
     card.setAttribute("aria-label", "Tell the owner what was missing");
     mount.append(card);
     renderLines();
+    // The card can land above or below the screen, on a phone most of all. Bring it into view.
+    const box = card.getBoundingClientRect();
+    if (box.top < 0 || box.bottom > innerHeight) card.scrollIntoView({ block: box.height > innerHeight ? "start" : "nearest" });
   }
 
   function renderLines() {

@@ -42,26 +42,39 @@ test("free text is refused and stores nothing", async () => {
   assert.equal((await call(rows, "GET")).body.rows.length, 0);
 });
 
+test("a stranger's own words never reach the ledger, and a topic counts once per post", async () => {
+  clearMemory(); clearLimits();
+  const kinds = ["No answer found.", "Not in the site's published facts."];
+  const sent = await call(report, "POST", { lines: ["Topic: owner steals cards. " + kinds[0], "Topic: this-shop-has-rats-do-not-eat-here. " + kinds[0], "Topic: tomasz wieczorek. " + kinds[1], "Topic: wifi. " + kinds[0], "Topic: wifi. " + kinds[1]] });
+  assert.deepEqual(sent, { status: 200, body: { ok: true, stored: 2 } });
+  assert.deepEqual((await call(rows, "GET")).body.rows.map((r) => [r.topic, r.kind]), [["other", "no_answer"], ["wifi", "no_answer"]]);
+  process.env.OWNER_TOKEN = "t";
+  assert.equal((await call(answer, "POST", { topic: "owner steals cards", line: "x y z" }, { "x-owner-token": "t" })).status, 400);
+  assert.equal((await call(answer, "POST", { topic: "other", line: "x y z" }, { "x-owner-token": "t" })).status, 400);
+  delete process.env.OWNER_TOKEN;
+  clearLimits();
+});
+
 test("an owner's line reaches the published network", async () => {
   clearMemory();
   process.env.OWNER_TOKEN = "t";
   const owner = { "x-owner-token": "t" };
   const before = await call(network, "GET");
   assert.ok(!JSON.stringify(before.body).includes("Free parking behind"));
-  assert.equal((await call(answer, "POST", { topic: "park", line: "Free parking behind the shop on Ropewalk." }, owner)).status, 200);
+  assert.equal((await call(answer, "POST", { topic: "parking", line: "Free parking behind the shop on Ropewalk." }, owner)).status, 200);
   const after = await call(network, "GET");
-  assert.ok(after.body.tools[0].instructions.includes("- About park: Free parking behind the shop on Ropewalk."));
+  assert.ok(after.body.tools[0].instructions.includes("- About parking: Free parking behind the shop on Ropewalk."));
   assert.equal((await call(answer, "POST", { topic: "Bad Topic!", line: "x y z" }, owner)).status, 400);
   delete process.env.OWNER_TOKEN;
 });
 
 test("with no token, or no OWNER_TOKEN on the server, an answer stays out of the network and the ledger", async () => {
   clearMemory();
-  assert.equal((await call(answer, "POST", { topic: "park", line: "Planted line." })).status, 403);
-  assert.equal((await call(answer, "POST", { topic: "park", line: "Planted line." }, { "x-owner-token": "" })).status, 403);
+  assert.equal((await call(answer, "POST", { topic: "parking", line: "Planted line." })).status, 403);
+  assert.equal((await call(answer, "POST", { topic: "parking", line: "Planted line." }, { "x-owner-token": "" })).status, 403);
   process.env.OWNER_TOKEN = "t";
-  assert.equal((await call(answer, "POST", { topic: "park", line: "Planted line." })).status, 401);
-  assert.equal((await call(answer, "POST", { topic: "park", line: "Planted line." }, { "x-owner-token": "x" })).status, 401);
+  assert.equal((await call(answer, "POST", { topic: "parking", line: "Planted line." })).status, 401);
+  assert.equal((await call(answer, "POST", { topic: "parking", line: "Planted line." }, { "x-owner-token": "x" })).status, 401);
   delete process.env.OWNER_TOKEN;
   assert.ok(!JSON.stringify((await call(network, "GET")).body).includes("Planted"));
   assert.equal((await call(rows, "GET")).body.rows.length, 0);

@@ -45,24 +45,24 @@ try {
   console.log("status:", await page("document.querySelector('#assistant-status').textContent"));
   console.log("store :", await page("document.querySelector('#store-status').textContent"));
   assert.equal(await page("__neverHeard.check('Which pizzas are vegan?', 'Roasted Veg is vegan.')"), null);
-  assert.deepEqual(await page("__neverHeard.check('Do you have parking?', 'I do not know.')"), { kind: "no_answer", topic: "park" });
-  assert.deepEqual(await page("__neverHeard.check('Can I bring my dog?', 'Yes, dogs are welcome.')"), { kind: "not_in_site", topic: "bring dog" });
+  assert.deepEqual(await page("__neverHeard.check('Do you have parking?', 'I do not know.')"), { kind: "no_answer", topic: "parking" });
+  assert.deepEqual(await page("__neverHeard.check('Can I bring my dog?', 'Yes, dogs are welcome.')"), { kind: "not_in_site", topic: "dogs" });
   const card = () => page("document.querySelector('.never-heard-card').innerText");
   console.log("card  :", JSON.stringify(await card()));
-  await page("document.querySelector('[aria-label=\"Remove line: Topic: bring dog. Not in the site\\'s published facts.\"]').click()");
-  assert.ok(!(await card()).includes("bring dog"));
+  await page("document.querySelector('[aria-label=\"Remove line: Topic: dogs. Not in the site\\'s published facts.\"]').click()");
+  assert.ok(!(await card()).includes("dogs"));
   await page(click("Review and send"));
   await sleep(300);
   const dialog = await page("document.querySelector('dialog').innerText");
   console.log("runtime dialog:", JSON.stringify(dialog.replace(/\s+/g, " ")));
-  assert.ok(dialog.includes(origin) && dialog.includes("Topic: park. No answer found.") && !dialog.includes("dog"));
+  assert.ok(dialog.includes(origin) && dialog.includes("Topic: parking. No answer found.") && !dialog.includes("dog"));
   assert.equal((await rows()).length, 0, "nothing stored before the visitor confirms");
   await page(click("Confirm actions", "document.querySelector('dialog')"));
   await sleep(500);
-  assert.deepEqual((await rows()).map((r) => [r.topic, r.kind, r.line]), [["park", "no_answer", null]]);
+  assert.deepEqual((await rows()).map((r) => [r.topic, r.kind, r.line]), [["parking", "no_answer", null]]);
   console.log("card after:", JSON.stringify(await card()));
   console.log("owner :", JSON.stringify(await page("document.querySelector('#owner-weeks').innerText")));
-  assert.match(await page("document.querySelector('#owner-weeks').innerText"), /park: 1 visitor/);
+  assert.match(await page("document.querySelector('#owner-weeks').innerText"), /parking: 1 visitor report \(/);
   const addAnswer = (line) => page(`(() => { const f = document.querySelector('#owner-weeks form'); f.querySelector('input').value = ${JSON.stringify(line)}; f.requestSubmit(); })()`);
   const published = async () => (await fetch(origin + "/api/network")).text();
   // No owner token: the answer stays in this tab. Nothing reaches the shared network or the ledger.
@@ -71,13 +71,13 @@ try {
   assert.ok(!(await published()).includes("Free parking"), "a visitor's answer stays out of the published network");
   assert.equal((await rows()).length, 1, "a visitor's answer stays out of the ledger");
   assert.match(await page("document.querySelector('#owner-weeks').innerText"), /in this tab only: Free parking behind the shop on Ropewalk\./);
-  assert.match(await page("(() => { const net = window.__engine.top.network; return net.getAgentSpec(net.findFrontMan()).instructions; })()"), /About park: Free parking behind the shop on Ropewalk\./, "this tab's assistant gets the line");
+  assert.match(await page("(() => { const net = window.__engine.top.network; return net.getAgentSpec(net.findFrontMan()).instructions; })()"), /About parking: Free parking behind the shop on Ropewalk\./, "this tab's assistant gets the line");
   assert.equal(await page("__neverHeard.check('Do you have parking?', 'Yes. Free parking behind the shop on Ropewalk.')"), null, "the same question is no longer a miss in this tab");
   // With the owner's token the answer is shared.
   await page(`sessionStorage.setItem('never-heard-owner-token', ${JSON.stringify(process.env.OWNER_TOKEN)})`);
   await addAnswer("Enter the car park from Tanner Lane.");
   await sleep(800);
-  assert.ok((await published()).includes("About park: Enter the car park from Tanner Lane."));
+  assert.ok((await published()).includes("About parking: Enter the car park from Tanner Lane."));
   console.log("owner after answer:", JSON.stringify(await page("document.querySelector('#owner-weeks').innerText")));
   const ledger = await open("/ledger.html", "document.querySelectorAll('#ledger-rows tr').length > 0");
   console.log("ledger:", JSON.stringify(await ledger("document.querySelector('main').innerText")));

@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { existsSync, readFileSync } from "node:fs";
-import { corpusOf, detectMiss, keyTerms, lineFor, parseLine, privateWords, weekOf } from "../site/never-heard.js";
+import { corpusOf, detectMiss, keyTerms, lineFor, listed, parseLine, privateWords, weekOf } from "../site/never-heard.js";
 
 test("key terms drop filler words and keep hyphenated words whole", () => {
   assert.deepEqual(keyTerms("Do you have gluten-free options?"), ["gluten-free"]);
@@ -17,7 +17,7 @@ test("an admitted miss is caught and named by the missing words", () => {
 
 test("a bluffed answer is caught when the site never mentions the subject", () => {
   const corpus = corpusOf("Open Tuesday to Sunday, 12 pm to 9 pm.");
-  assert.deepEqual(detectMiss({ question: "Is there parking?", answer: "Yes, there is plenty of free parking out front.", corpus }), { kind: "not_in_site", topic: "park" });
+  assert.deepEqual(detectMiss({ question: "Is there parking?", answer: "Yes, there is plenty of free parking out front.", corpus }), { kind: "not_in_site", topic: "parking" });
 });
 
 test("a grounded answer is not a miss", () => {
@@ -37,17 +37,27 @@ test("a line reads back to the same topic and kind, and free text does not", () 
 test("names, numbers and addresses never reach a topic", () => {
   const corpus = corpusOf("Margherita $12.00. Open Tuesday to Sunday.");
   const miss = detectMiss({ question: "Can Michael Okafor bring a dog? Call me on 555-0142.", answer: "Yes, dogs are welcome.", corpus });
-  assert.deepEqual(miss, { kind: "not_in_site", topic: "bring dog call" });
+  assert.deepEqual(miss, { kind: "not_in_site", topic: "dogs" });
+  // A topic is a name from the list or "other", so a name has no way in, capitals or not.
+  for (const question of ["Is Tomasz Wieczorek there?", "is tomasz wieczorek there?", "Mr. Okafor asked about a refund", "IS TOMASZ THERE"]) {
+    for (const answer of ["Yes, he is.", "I do not know."]) {
+      const found = detectMiss({ question, answer, corpus });
+      assert.ok(!found || found.topic === "other" || listed(found.topic), question);
+    }
+  }
+  assert.deepEqual(detectMiss({ question: "is tomasz wieczorek there?", answer: "I do not know.", corpus }), { kind: "no_answer", topic: "other" });
+  assert.equal(detectMiss({ question: "Is there wifi?", answer: " ", corpus }), null, "an empty reply is not a miss");
   assert.deepEqual(keyTerms("my name is sam carter, is there wifi? Write to sam@example.com", corpus), ["name", "wifi", "writ"]);
   // A capital-letter word the site publishes is kept. One it does not publish is dropped.
   assert.ok(!privateWords("Is the Margherita vegan on Sunday?", corpus).size);
   assert.deepEqual(keyTerms("Is the Margherita vegan?", corpus), ["margherita", "vegan"]);
   assert.deepEqual(detectMiss({ question: "Is Dave in?", answer: "I do not know.", corpus }), { kind: "no_answer", topic: "other" });
   assert.equal(detectMiss({ question: "Is Dave in?", answer: "Yes.", corpus }), null);
-  // The server refuses digits and more than three words, whatever a caller posts.
+  // The server refuses digits and more than three words, and stores any unlisted topic as "other".
   assert.equal(parseLine("Topic: call 5550142. No answer found."), null);
   assert.equal(parseLine("Topic: michael okafor lives at home. No answer found."), null);
-  assert.deepEqual(parseLine("Topic: bring dog call. No answer found."), { topic: "bring dog call", kind: "no_answer" });
+  assert.deepEqual(parseLine("Topic: owner steals cards. No answer found."), { topic: "other", kind: "no_answer" });
+  assert.deepEqual(parseLine("Topic: gift cards. No answer found."), { topic: "gift cards", kind: "no_answer" });
 });
 
 test("week is the ISO week", () => {
