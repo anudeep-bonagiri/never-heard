@@ -8,6 +8,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import assert from "node:assert/strict";
 delete process.env.SUPABASE_URL;
+process.env.OWNER_TOKEN = "e2e-owner-token";
 const { server } = await import("./dev.mjs");
 await new Promise((r) => server.listen(0, "127.0.0.1", r));
 const origin = `http://127.0.0.1:${server.address().port}`;
@@ -62,11 +63,21 @@ try {
   console.log("card after:", JSON.stringify(await card()));
   console.log("owner :", JSON.stringify(await page("document.querySelector('#owner-weeks').innerText")));
   assert.match(await page("document.querySelector('#owner-weeks').innerText"), /park: 1 visitor/);
-  await page("(() => { const f = document.querySelector('#owner-weeks form'); f.querySelector('input').value = 'Free parking behind the shop on Ropewalk.'; f.requestSubmit(); })()");
+  const addAnswer = (line) => page(`(() => { const f = document.querySelector('#owner-weeks form'); f.querySelector('input').value = ${JSON.stringify(line)}; f.requestSubmit(); })()`);
+  const published = async () => (await fetch(origin + "/api/network")).text();
+  // No owner token: the answer stays in this tab. Nothing reaches the shared network or the ledger.
+  await addAnswer("Free parking behind the shop on Ropewalk.");
   await sleep(800);
-  const network = await (await fetch(origin + "/api/network")).text();
-  assert.ok(network.includes("About park: Free parking behind the shop on Ropewalk."));
-  assert.equal(await page("__neverHeard.check('Do you have parking?', 'Yes. Free parking behind the shop on Ropewalk.')"), null, "the same question is no longer a miss");
+  assert.ok(!(await published()).includes("Free parking"), "a visitor's answer stays out of the published network");
+  assert.equal((await rows()).length, 1, "a visitor's answer stays out of the ledger");
+  assert.match(await page("document.querySelector('#owner-weeks').innerText"), /in this tab only: Free parking behind the shop on Ropewalk\./);
+  assert.match(await page("(() => { const net = window.__engine.top.network; return net.getAgentSpec(net.findFrontMan()).instructions; })()"), /About park: Free parking behind the shop on Ropewalk\./, "this tab's assistant gets the line");
+  assert.equal(await page("__neverHeard.check('Do you have parking?', 'Yes. Free parking behind the shop on Ropewalk.')"), null, "the same question is no longer a miss in this tab");
+  // With the owner's token the answer is shared.
+  await page(`sessionStorage.setItem('never-heard-owner-token', ${JSON.stringify(process.env.OWNER_TOKEN)})`);
+  await addAnswer("Enter the car park from Tanner Lane.");
+  await sleep(800);
+  assert.ok((await published()).includes("About park: Enter the car park from Tanner Lane."));
   console.log("owner after answer:", JSON.stringify(await page("document.querySelector('#owner-weeks').innerText")));
   const ledger = await open("/ledger.html", "document.querySelectorAll('#ledger-rows tr').length > 0");
   console.log("ledger:", JSON.stringify(await ledger("document.querySelector('main').innerText")));

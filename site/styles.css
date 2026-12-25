@@ -27,4 +27,15 @@ li { padding: 10px 0; border-top: 1px solid var(--line); }
 table { border-collapse: collapse; width: 100%; }
 th, td { text-align: left; padding: 8px; border-bottom: 1px solid var(--line); }
 #agent-app { margin-top: 8px; }
-@media (max-width: 800px) { .panes { grid-template-columns: 1fr; } }
+summary { cursor: pointer; padding: 8px 0; min-height: 40px; }
+.tries { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
+.try.main { background: var(--accent); color: #fff; border-color: var(--accent); font-weight: 600; }
+#assistant-status { margin: 8px 0; }
+@media (max-width: 800px) {
+  .panes { grid-template-columns: 1fr; }
+  header, main { padding: 10px 12px; }
+  .wide { display: none; }
+  .try.main { flex: 1 1 100%; min-height: 56px; font-size: 18px; }
+  /* The first phone screen is the question buttons and the status line. The chat starts on the next screen. */
+  .first { min-height: calc(100svh - 170px); }
+}

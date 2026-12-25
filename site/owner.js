@@ -5,6 +5,13 @@ export const STORE_TEXT = {
   none: "Storage is not connected. Nothing can be stored or shown yet.",
 };
 
+// Answers added without the owner's token. They live in this tab's memory only: never
+// sent, never stored, gone on reload. The page gives them to this tab's assistant.
+const TAB_ANSWERS = [];
+export const tabAnswers = () => TAB_ANSWERS.map((row) => ({ ...row }));
+export const TOKEN_KEY = "never-heard-owner-token";
+const ownerToken = () => { try { return sessionStorage.getItem(TOKEN_KEY) || ""; } catch { return ""; } };
+
 export async function loadRows() {
   const response = await fetch("/api/rows", { cache: "no-store" });
   return response.json();
@@ -56,6 +63,12 @@ export async function renderOwner(root, status, onAnswer) {
         done.textContent = `Your answer, live for the next question: ${line}`;
         item.append(done);
       }
+      for (const row of TAB_ANSWERS.filter((row) => row.topic === entry.topic)) {
+        const done = document.createElement("p");
+        done.className = "answered";
+        done.textContent = `Your answer, in this tab only: ${row.line}`;
+        item.append(done);
+      }
       const form = document.createElement("form");
       const input = document.createElement("input");
       input.required = true; input.maxLength = 200;
@@ -68,9 +81,17 @@ export async function renderOwner(root, status, onAnswer) {
       form.append(input, button, note);
       form.addEventListener("submit", async (event) => {
         event.preventDefault();
-        const response = await fetch("/api/answer", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ topic: entry.topic, line: input.value }) });
-        const result = await response.json();
-        if (!result.ok) { note.textContent = result.reason; return; }
+        const line = input.value.replace(/\s+/g, " ").trim();
+        if (line.length < 3 || line.length > 200) { note.textContent = "Write one line of 3 to 200 characters."; return; }
+        const token = ownerToken();
+        if (!token) {
+          // No owner token: nothing is sent. The answer stays in this tab.
+          TAB_ANSWERS.push({ topic: entry.topic, line });
+        } else {
+          const response = await fetch("/api/answer", { method: "POST", headers: { "content-type": "application/json", "x-owner-token": token }, body: JSON.stringify({ topic: entry.topic, line }) });
+          const result = await response.json().catch(() => ({}));
+          if (!result.ok) { note.textContent = result.reason || "The site did not accept the answer."; return; }
+        }
         await onAnswer();
       });
       item.append(form);
