@@ -1,6 +1,7 @@
 {
   "name": "never-heard",
   "private": true,
+  "license": "Apache-2.0",
   "type": "module",
   "scripts": {
     "spike": "node spike/run.mjs",
