@@ -9,25 +9,30 @@ On the open agentic web the agent runs in the visitor's browser, so the owner se
 - Page code, not the model, spots a miss. Two kinds: the agent said it did not know, or half or more of the question's subject words appear nowhere in the site's published network and page text.
 - Once per visit a card lists the topic lines. The visitor can remove any line or say no.
 - "Review and send" hands the lines to the runtime as a site action marked irreversible. The runtime's own dialog shows the destination and the exact lines. Nothing is sent before the visitor confirms there.
+- A topic is one name from a list in `site/never-heard.js` (`TOPICS`), such as parking or gluten-free. A subject the list does not name is counted as "other".
 - The site's function keeps a topic, a kind and a week from each line. Any line not in the card's exact form is refused.
-- The owner's list counts misses by week. With the owner's token, a one-line answer goes into the published network and the next visitor's agent gets it.
+- The owner's list counts reports by week. It counts reports, not people: the site keeps nothing that tells two visitors apart. With the owner's token, a one-line answer goes into the published network and the next visitor's agent gets it.
 - A public ledger page shows every stored row.
 
 ## What a stranger cannot do
 
 - Add a shared answer. `/api/answer` needs the `OWNER_TOKEN` header. With no token set on the server, it refuses everyone. On the demo page, an answer typed without the token stays in that tab's memory. It is not sent, and this tab's agent is the only one that gets it.
 - Flood the report address. One address gets 10 posts at once, then one every 6 seconds, then a 429. The counter lives in one function instance's memory, so it slows a flood. It is not a shared counter.
-- Put free text in the ledger. A stored topic is at most three words of letters and hyphens. Digits are refused.
+- Put their own words in the ledger or the owner's list. The function stores a topic only if it is a name in `TOPICS`. Anything else is stored as "other". A topic is stored once per post.
+
+What a stranger can still do: post a listed topic or "other" by hand, within the rate limit. That raises a count. It adds no words.
 
 ## What stays out of a topic
 
-Any word with a digit, any email or web address, the words after "my name is" or "call me", and any capital-letter word that does not start a sentence and is not in the site's own text. Limits: a name typed in small letters with no cue, a name that starts a sentence, and a question typed all in capitals are not caught. The card shows every line before anything is sent, each line has a Remove button, and the runtime's dialog shows the same lines again. The request carries no cookies and no referrer.
+Everything except a name from the topic list. The card and the function read the same list, so a name, a number or an address in a question has no way into a line. "Is Tomasz Wieczorek there?" gives "Topic: other."
 
-When the agent admits it does not know and every subject word was private, the line is "Topic: other."
+Cost: a miss on a subject the list does not name tells the owner that something was missed, not what. An owner adds a subject with one line in `TOPICS`.
+
+Before the list is used, page code also leaves likely names, digits, emails and web addresses out of the word check, so a name alone does not make an answer look like a miss. The card shows every line before anything is sent, each line has a Remove button, and the runtime's dialog shows the same lines again. The request carries no cookies and no referrer.
 
 ## When the model cannot answer
 
-The status line says so in one sentence: no key, or the model did not reply. No card appears, because a failed run is not a miss.
+The status line says so in one sentence: no key, the model did not reply, or the reply was empty. No card appears, because a failed run is not a miss.
 
 ## Not connected yet
 
