@@ -17,6 +17,7 @@ const RUNTIME = join(VENDOR, "skills", "agentify-website", "runtime");
 const PAGE = join(HERE, "page");
 const REPO = "https://github.com/cognizant-ai-labs/agentic-web";
 const CHROME = process.env.CHROME_PATH || "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
+if (!existsSync(CHROME)) { console.error(`Google Chrome was not found at ${CHROME}. Set CHROME_PATH to your Chrome or Chromium binary and run this again.`); process.exit(1); }
 const NO_KEY_MODE = process.argv.includes("--no-key");
 const KEY = process.env.OTARI_API_KEY || "";
 const QUESTION = "Do you have gluten-free options?";
