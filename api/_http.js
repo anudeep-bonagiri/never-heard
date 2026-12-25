@@ -7,6 +7,27 @@ export async function readJson(req, limit = 4096) {
   return JSON.parse(text || "{}");
 }
 
+// A small bucket per caller: `burst` requests at once, then one more every `every` ms.
+// It lives in this function instance's memory, so it slows a flood from one address. It
+// is not a shared counter across instances.
+const buckets = new Map();
+export function allow(req, name, burst = 10, every = 6000) {
+  // Vercel sets x-forwarded-for itself. Anywhere else the header is the caller's word, so use the socket.
+  const who = (process.env.VERCEL && String(req.headers?.["x-forwarded-for"] || "").split(",")[0].trim()) || req.socket?.remoteAddress || "unknown";
+  const key = `${name} ${who}`, now = Date.now();
+  const bucket = buckets.get(key) || { left: burst, at: now };
+  bucket.left = Math.min(burst, bucket.left + (now - bucket.at) / every);
+  bucket.at = now;
+  if (buckets.size > 5000 && !buckets.has(key)) buckets.clear();
+  buckets.set(key, bucket);
+  if (bucket.left < 1) return false;
+  bucket.left -= 1;
+  return true;
+}
+
+/** For tests only. */
+export function clearLimits() { buckets.clear(); }
+
 export function send(res, status, data, headers = {}) {
   res.writeHead(status, { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", ...headers });
   res.end(JSON.stringify(data));

@@ -4,7 +4,9 @@ import test from "node:test";
 import { Readable } from "node:stream";
 delete process.env.SUPABASE_URL;
 delete process.env.VERCEL;
+delete process.env.OWNER_TOKEN;
 const { clearMemory } = await import("../api/_store.js");
+const { clearLimits } = await import("../api/_http.js");
 const report = (await import("../api/report.js")).default;
 const rows = (await import("../api/rows.js")).default;
 const answer = (await import("../api/answer.js")).default;
@@ -42,12 +44,37 @@ test("free text is refused and stores nothing", async () => {
 
 test("an owner's line reaches the published network", async () => {
   clearMemory();
+  process.env.OWNER_TOKEN = "t";
+  const owner = { "x-owner-token": "t" };
   const before = await call(network, "GET");
   assert.ok(!JSON.stringify(before.body).includes("Free parking behind"));
-  assert.equal((await call(answer, "POST", { topic: "park", line: "Free parking behind the shop on Ropewalk." })).status, 200);
+  assert.equal((await call(answer, "POST", { topic: "park", line: "Free parking behind the shop on Ropewalk." }, owner)).status, 200);
   const after = await call(network, "GET");
   assert.ok(after.body.tools[0].instructions.includes("- About park: Free parking behind the shop on Ropewalk."));
-  assert.equal((await call(answer, "POST", { topic: "Bad Topic!", line: "x y z" })).status, 400);
+  assert.equal((await call(answer, "POST", { topic: "Bad Topic!", line: "x y z" }, owner)).status, 400);
+  delete process.env.OWNER_TOKEN;
+});
+
+test("with no token, or no OWNER_TOKEN on the server, an answer stays out of the network and the ledger", async () => {
+  clearMemory();
+  assert.equal((await call(answer, "POST", { topic: "park", line: "Planted line." })).status, 403);
+  assert.equal((await call(answer, "POST", { topic: "park", line: "Planted line." }, { "x-owner-token": "" })).status, 403);
+  process.env.OWNER_TOKEN = "t";
+  assert.equal((await call(answer, "POST", { topic: "park", line: "Planted line." })).status, 401);
+  assert.equal((await call(answer, "POST", { topic: "park", line: "Planted line." }, { "x-owner-token": "x" })).status, 401);
+  delete process.env.OWNER_TOKEN;
+  assert.ok(!JSON.stringify((await call(network, "GET")).body).includes("Planted"));
+  assert.equal((await call(rows, "GET")).body.rows.length, 0);
+});
+
+test("a flood of reports from one address gets a 429 and stores nothing more", async () => {
+  clearMemory(); clearLimits();
+  const codes = [];
+  for (let i = 0; i < 30; i++) codes.push((await call(report, "POST", { lines: ["Topic: wifi. No answer found."] })).status);
+  assert.deepEqual([...new Set(codes)], [200, 429]);
+  assert.equal(codes.filter((c) => c === 200).length, 10);
+  assert.equal((await call(rows, "GET")).body.rows.length, 10);
+  clearLimits();
 });
 
 test("with OWNER_TOKEN set, an answer needs the token", async () => {
