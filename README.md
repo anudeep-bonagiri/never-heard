@@ -34,6 +34,13 @@ Before the list is used, page code also leaves likely names, digits, emails and 
 
 The status line says so in one sentence: no key, the model did not reply, or the reply was empty. No card appears, because a failed run is not a miss.
 
+## Known gaps in the miss check
+
+Found on 2026-12-25 by running `detectMiss` against `site/network.base.json`. Not fixed yet.
+
+- "I don’t know." with a curly apostrophe is not read as "did not know". The straight apostrophe is.
+- The network file lists "Do you have parking?" as a sample question. So "parking" counts as a published word, and an invented answer about parking is not flagged on the demo shop.
+
 ## Not connected yet
 
 - Supabase. Without its keys the dev server keeps rows in memory and every page says so. On Vercel without keys nothing is stored.
@@ -43,7 +50,7 @@ The status line says so in one sentence: no key, the model did not reply, or the
 
 ## Run it
 
-Needs Node 22 or newer and Google Chrome. No npm packages.
+Needs Node 22 or newer, git and Google Chrome. No npm packages, no keys, no install step.
 
 ```shell
 npm run spike -- --no-key   # clones the organisers' repo, proves the runtime behaviour
@@ -51,6 +58,11 @@ npm test                    # core logic and API tests
 npm run e2e                 # the demo screen in headless Chrome
 npm run dev                 # http://127.0.0.1:5173/
 ```
+
+- `npm run spike` needs the internet once. It clones https://github.com/cognizant-ai-labs/agentic-web into `spike/vendor/`.
+- Chrome is looked for at the macOS path. Anywhere else, set `CHROME_PATH` to your Chrome or Chromium binary.
+- `npm run dev` uses port 5173. Set `PORT` for another one. With no Supabase keys it keeps rows in memory, and the page says so.
+- `npm run spike` and `npm run e2e` drive the page with test answers, not a real model. A real answer needs your own model key in the page's key box.
 
 ## Add it to your site
 
@@ -65,3 +77,7 @@ The endpoint must be on your own origin. `api/report.js` and `supabase/schema.sq
 ## Credits
 
 `site/runtime/` is the reference browser runtime from https://github.com/cognizant-ai-labs/agentic-web, unchanged, under its Apache 2.0 licence. The sample shop facts come from that repo's Little Oven Pizza example. It is not a real business.
+
+## Licence
+
+Apache License, Version 2.0. The full text is in `LICENSE`, and `NOTICE` names what comes from the organisers' repo.
