@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { existsSync, readFileSync } from "node:fs";
-import { corpusOf, detectMiss, keyTerms, lineFor, parseLine, weekOf } from "../site/never-heard.js";
+import { corpusOf, detectMiss, keyTerms, lineFor, parseLine, privateWords, weekOf } from "../site/never-heard.js";
 
 test("key terms drop filler words and keep hyphenated words whole", () => {
   assert.deepEqual(keyTerms("Do you have gluten-free options?"), ["gluten-free"]);
@@ -32,6 +32,22 @@ test("a line reads back to the same topic and kind, and free text does not", () 
   assert.deepEqual(parseLine(lineFor(miss)), miss);
   assert.equal(parseLine("Topic: my email is sam@example.com. No answer found."), null);
   assert.equal(parseLine("Do you have gluten-free options?"), null);
+});
+
+test("names, numbers and addresses never reach a topic", () => {
+  const corpus = corpusOf("Margherita $12.00. Open Tuesday to Sunday.");
+  const miss = detectMiss({ question: "Can Michael Okafor bring a dog? Call me on 555-0142.", answer: "Yes, dogs are welcome.", corpus });
+  assert.deepEqual(miss, { kind: "not_in_site", topic: "bring dog call" });
+  assert.deepEqual(keyTerms("my name is sam carter, is there wifi? Write to sam@example.com", corpus), ["name", "wifi", "writ"]);
+  // A capital-letter word the site publishes is kept. One it does not publish is dropped.
+  assert.ok(!privateWords("Is the Margherita vegan on Sunday?", corpus).size);
+  assert.deepEqual(keyTerms("Is the Margherita vegan?", corpus), ["margherita", "vegan"]);
+  assert.deepEqual(detectMiss({ question: "Is Dave in?", answer: "I do not know.", corpus }), { kind: "no_answer", topic: "other" });
+  assert.equal(detectMiss({ question: "Is Dave in?", answer: "Yes.", corpus }), null);
+  // The server refuses digits and more than three words, whatever a caller posts.
+  assert.equal(parseLine("Topic: call 5550142. No answer found."), null);
+  assert.equal(parseLine("Topic: michael okafor lives at home. No answer found."), null);
+  assert.deepEqual(parseLine("Topic: bring dog call. No answer found."), { topic: "bring dog call", kind: "no_answer" });
 });
 
 test("week is the ISO week", () => {

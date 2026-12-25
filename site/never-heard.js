@@ -37,11 +37,37 @@ function stem(word) {
   return word;
 }
 
-/** The words of a question that carry its subject. */
-export function keyTerms(question) {
+const NAME_CUE = /\b(?:my name is|my names|name is|call me|this is|ask for)\s+((?:[a-z'’-]+\s*){1,2})/gi;
+
+/**
+ * Words that may name or locate a person. They never go into a topic.
+ * Any word with a digit in it, any email or web address, a capital-letter word that does
+ * not start a sentence and is not in the site's own text, and the one or two words after "my name is" or "call me".
+ * A question typed all in capitals or in title case gives no such signal, so the rule
+ * is skipped there. A name typed in small letters with no cue is not caught: the card
+ * shows every line before anything is sent, and each line has a Remove button.
+ */
+export function privateWords(question, corpus) {
+  const text = String(question);
+  const found = new Set();
+  const add = (chunk) => { for (const word of rawWords(chunk)) { found.add(word); for (const part of word.split("-")) found.add(part); } };
+  for (const hit of text.match(/\S+@\S+|\b(?:https?:\/\/|www\.)\S+/gi) || []) add(hit);
+  for (const word of rawWords(text)) if (/\d/.test(word)) found.add(word);
+  for (const hit of text.matchAll(NAME_CUE)) for (const word of rawWords(hit[1])) { if (STOP.has(word)) break; add(word); }
+  const inner = [];
+  for (const sentence of text.split(/[.!?]+\s+|\n+/)) inner.push(...(sentence.match(/[A-Za-z][A-Za-z'’-]*/g) || []).slice(1));
+  const capital = inner.filter((word) => /^[A-Z]/.test(word) && word !== "I" && !/^I['’]/.test(word));
+  // A capital-letter word the site itself publishes, such as a dish or a weekday, is not private.
+  if (capital.length * 2 <= inner.length) for (const word of capital) if (!corpus || !rawWords(word).every((w) => covered(stem(w), corpus))) add(word);
+  return found;
+}
+
+/** The words of a question that carry its subject. Private words are left out. */
+export function keyTerms(question, corpus) {
   const seen = new Set();
+  const hidden = privateWords(question, corpus);
   for (const raw of rawWords(question)) {
-    if (raw.length < 3 || /^\d+$/.test(raw)) continue;
+    if (raw.length < 3 || hidden.has(raw)) continue;
     if (raw.split("-").every((part) => STOP.has(part))) continue;
     seen.add(stem(raw));
   }
@@ -76,8 +102,9 @@ function covered(term, corpus) {
  * Returns null, or {kind, topic}.
  */
 export function detectMiss({ question, answer, corpus }) {
-  const keys = keyTerms(question);
-  if (!keys.length) return null;
+  const keys = keyTerms(question, corpus);
+  // The agent said it did not know, and every subject word was private: count it, name nothing.
+  if (!keys.length) return privateWords(question, corpus).size && ADMITS.test(String(answer)) ? { kind: "no_answer", topic: "other" } : null;
   const missing = keys.filter((term) => !covered(term, corpus));
   if (ADMITS.test(String(answer))) return { kind: "no_answer", topic: topicOf(missing.length ? missing : keys) };
   if (missing.length * 2 >= keys.length) return { kind: "not_in_site", topic: topicOf(missing) };
@@ -95,10 +122,10 @@ export function lineFor(miss) {
   return `Topic: ${miss.topic}. ${KIND_TEXT[miss.kind]}`;
 }
 
-/** Read a line back into {topic, kind}, or null. The server uses the same rule. */
+/** Read a line back into {topic, kind}, or null. The server uses the same rule: at most three words, letters and hyphens only. */
 export function parseLine(line) {
-  const hit = /^Topic: ([a-z0-9][a-z0-9 -]{0,39})\. (No answer found\.|Not in the site's published facts\.)$/.exec(String(line));
-  if (!hit) return null;
+  const hit = /^Topic: ([a-z][a-z-]*(?: [a-z][a-z-]*){0,2})\. (No answer found\.|Not in the site's published facts\.)$/.exec(String(line));
+  if (!hit || hit[1].length > 40) return null;
   return { topic: hit[1], kind: hit[2] === KIND_TEXT.no_answer ? "no_answer" : "not_in_site" };
 }
 
@@ -127,14 +154,15 @@ export function attach(booted, options = {}) {
 
   const ref = booted.actions.register({
     name: "never_heard_report",
-    description: `Send only these topic lines to this site's own address ${endpoint.pathname}, so the owner can add the missing answer. No question text, no answer text and no visitor details are sent. It cannot be taken back once sent.`,
+    description: `Send these topic lines to this site's own address ${endpoint.pathname}, so the owner can add the missing answer. Only the words you see here are sent. It cannot be taken back once sent.`,
     effect: "irreversible",
     inputSchema: {
       type: "object", additionalProperties: false, required: ["lines"],
       properties: { lines: { type: "array", minItems: 1, maxItems: 8, items: { type: "string", maxLength: 90 } } },
     },
     execute: async (args) => {
-      const response = await fetch(endpoint, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ lines: args.lines }) });
+      // No cookies and no referrer: the body is the lines and nothing else.
+      const response = await fetch(endpoint, { method: "POST", credentials: "omit", referrerPolicy: "no-referrer", headers: { "content-type": "application/json" }, body: JSON.stringify({ lines: args.lines }) });
       return { httpStatus: response.status, ...(await response.json().catch(() => ({}))) };
     },
   });
