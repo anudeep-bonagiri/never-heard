@@ -88,7 +88,9 @@ try {
     if (ev.phase === "start") status.textContent = "Asking the assistant…";
     if (ev.phase === "end") status.textContent = ev.status === "error"
       ? "The assistant could not answer. The AI model did not reply. Try again in a minute, or check the key in AI model settings."
-      : "Assistant ready.";
+      : !String(ev.answerPreview || "").trim()
+        ? "The assistant could not answer. The AI model sent back an empty reply. Try again."
+        : "Assistant ready.";
   });
 
   // A suggested question is asked at once, as if the visitor had typed it and pressed Send.
