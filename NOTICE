@@ -8,3 +8,6 @@ https://github.com/cognizant-ai-labs/agentic-web in site/runtime/, unchanged,
 under the Apache License, Version 2.0. Its licence text is in
 site/runtime/LICENSE.txt. The sample shop facts in site/ come from that
 repository's Little Oven Pizza example.
+
+checks/data/questions.json holds 20 questions from the DSTC9 Track 1 data set
+(https://github.com/alexa/alexa-with-dstc9-track1-dataset), Apache License 2.0.

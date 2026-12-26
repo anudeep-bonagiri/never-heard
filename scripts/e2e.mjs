@@ -2,43 +2,16 @@
 // Run: npm run e2e. No model is called: the miss is fed through the test hook
 // window.__neverHeard.check(question, answer), the same function the trace listener
 // calls. Everything after that (card, runtime dialog, request, owner list, network) is real.
-import { spawn } from "node:child_process";
-import { existsSync } from "node:fs";
-import { mkdtemp, rm } from "node:fs/promises";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 import assert from "node:assert/strict";
+import { startChrome } from "./chrome.mjs";
 delete process.env.SUPABASE_URL;
 process.env.OWNER_TOKEN = "e2e-owner-token";
 const { server } = await import("./dev.mjs");
 await new Promise((r) => server.listen(0, "127.0.0.1", r));
 const origin = `http://127.0.0.1:${server.address().port}`;
-const CHROME = process.env.CHROME_PATH || "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
-if (!existsSync(CHROME)) { console.error(`Google Chrome was not found at ${CHROME}. Set CHROME_PATH to your Chrome or Chromium binary and run this again.`); process.exit(1); }
-const profile = await mkdtemp(join(tmpdir(), "never-heard-e2e-"));
-const chrome = spawn(CHROME, ["--headless=new", "--remote-debugging-port=0", `--user-data-dir=${profile}`, "--no-first-run", "about:blank"], { stdio: ["ignore", "ignore", "pipe"] });
-const wsUrl = await new Promise((resolve, reject) => {
-  let err = "";
-  chrome.stderr.on("data", (d) => { err += d; const hit = err.match(/DevTools listening on (ws:\/\/\S+)/); if (hit) resolve(hit[1]); });
-  setTimeout(() => reject(new Error("Chrome did not start in 20 s")), 20000);
-});
-const ws = new WebSocket(wsUrl);
-await new Promise((r) => ws.addEventListener("open", r));
-let seq = 0; const waiting = new Map();
-ws.addEventListener("message", (e) => { const m = JSON.parse(e.data); const w = waiting.get(m.id); if (w) { waiting.delete(m.id); m.error ? w.reject(new Error(m.error.message)) : w.resolve(m.result); } });
-const cdp = (method, params = {}, sessionId) => new Promise((resolve, reject) => { const id = ++seq; waiting.set(id, { resolve, reject }); ws.send(JSON.stringify({ id, method, params, sessionId })); });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-async function open(path, ready) {
-  const { targetId } = await cdp("Target.createTarget", { url: origin + path });
-  const { sessionId } = await cdp("Target.attachToTarget", { targetId, flatten: true });
-  const run = async (expression) => {
-    const out = await cdp("Runtime.evaluate", { expression, awaitPromise: true, returnByValue: true }, sessionId);
-    if (out.exceptionDetails) throw new Error(out.exceptionDetails.exception?.description || out.exceptionDetails.text);
-    return out.result.value;
-  };
-  for (let i = 0; i < 100; i++) { try { if (await run(ready)) return run; } catch {} await sleep(100); }
-  throw new Error(`${path} was not ready`);
-}
+const chrome = await startChrome();
+const open = (path, ready) => chrome.open(origin + path, ready);
 const rows = async () => (await (await fetch(origin + "/api/rows")).json()).rows;
 const click = (text, scope = "document") => `[...${scope}.querySelectorAll('button')].find(b => b.textContent === ${JSON.stringify(text)}).click()`;
 let failed = false;
@@ -89,7 +62,6 @@ try {
   failed = true;
   console.log("E2E FAIL:", error.message);
 } finally {
-  ws.close(); chrome.kill(); server.close(); await sleep(300);
-  await rm(profile, { recursive: true, force: true }).catch(() => {});
+  await chrome.close(); server.close();
 }
 process.exit(failed ? 1 : 0);

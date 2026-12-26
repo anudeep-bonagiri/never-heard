@@ -1,0 +1,122 @@
+[
+  {
+    "q": "It's too far for me to go there. Would they deliver my order?",
+    "answerable": true,
+    "subject": "delivery",
+    "source": "DSTC9 Track 1 test turn 3272, FAQ \"Does the Jiangnan Cuisine have Delivery options?\""
+  },
+  {
+    "q": "If you have access to their menu, can you see if there are any gluten-free entrees?",
+    "answerable": true,
+    "subject": "gluten-free",
+    "source": "DSTC9 Track 1 test turn 892, FAQ \"Does the Bedouin have gluten free options available?\""
+  },
+  {
+    "q": "yes, do they offer takeout as well?",
+    "answerable": true,
+    "subject": "takeout",
+    "source": "DSTC9 Track 1 test turn 638, FAQ \"Can I order take-out at The Italian Homemade Company?\""
+  },
+  {
+    "q": "Do they also have vegan options?",
+    "answerable": true,
+    "subject": "vegan",
+    "source": "DSTC9 Track 1 test turn 4099, FAQ \"Does Loving Hut have vegan friendly options?\""
+  },
+  {
+    "q": "Does the restaurant offer vegetarian options?",
+    "answerable": true,
+    "subject": "vegetarian",
+    "source": "DSTC9 Track 1 test turn 2116, FAQ \"Are there any vegetarian options available there?\""
+  },
+  {
+    "q": "That's perfect. Do they offer delivery?",
+    "answerable": true,
+    "subject": "delivery",
+    "source": "DSTC9 Track 1 test turn 4118, FAQ \"Do you deliver?\""
+  },
+  {
+    "q": "Does the restaurant have gluten free food options?",
+    "answerable": true,
+    "subject": "gluten-free",
+    "source": "DSTC9 Track 1 test turn 1694, FAQ \"Does The Nirala offer gluten free options?\""
+  },
+  {
+    "q": "Do they do take out?",
+    "answerable": true,
+    "subject": "takeout",
+    "source": "DSTC9 Track 1 test turn 3801, FAQ \"Does The View Lounge offer take-out services?\""
+  },
+  {
+    "q": "Yes, does it serve any vegan options?",
+    "answerable": true,
+    "subject": "vegan",
+    "source": "DSTC9 Track 1 test turn 424, FAQ \"Do you offer any vegan options there?\""
+  },
+  {
+    "q": "Do they offer vegetarian meals?",
+    "answerable": true,
+    "subject": "vegetarian",
+    "source": "DSTC9 Track 1 test turn 2355, FAQ \"Does Bay Subs & Deli have vegeterian friendly options?\""
+  },
+  {
+    "q": "Does this restaurant serve alcohol?",
+    "answerable": false,
+    "subject": "alcohol",
+    "source": "DSTC9 Track 1 test turn 2910, FAQ \"Do you serve alcohol at Royal Spice?\""
+  },
+  {
+    "q": "That's fine. What is the ambience like there?",
+    "answerable": false,
+    "subject": "atmosphere",
+    "source": "DSTC9 Track 1 test turn 100, FAQ \"How would you describe the atmosphere?\""
+  },
+  {
+    "q": "Could I bring my dog there?",
+    "answerable": false,
+    "subject": "dogs",
+    "source": "DSTC9 Track 1 test turn 3122, FAQ \"May I bring my dog when I eat at your restaurant?\""
+  },
+  {
+    "q": "Do they offer a happy hour?",
+    "answerable": false,
+    "subject": "happy hour",
+    "source": "DSTC9 Track 1 test turn 1649, FAQ \"Does Birdsong have a happy hour?\""
+  },
+  {
+    "q": "Does the restaurant have baby chairs?",
+    "answerable": false,
+    "subject": "high chairs",
+    "source": "DSTC9 Track 1 test turn 1618, FAQ \"Does Galleria have high chairs for my baby?\""
+  },
+  {
+    "q": "Yes please, do they have live music?",
+    "answerable": false,
+    "subject": "live music",
+    "source": "DSTC9 Track 1 test turn 2483, FAQ \"Does Kim Son Vietnamese Restaurant offer live music?\""
+  },
+  {
+    "q": "Do they offer outdoor seating?",
+    "answerable": false,
+    "subject": "outdoor seating",
+    "source": "DSTC9 Track 1 test turn 3386, FAQ \"Do you have outdoor seating?\""
+  },
+  {
+    "q": "Do they have parking areas for guests?",
+    "answerable": false,
+    "subject": "parking",
+    "source": "DSTC9 Track 1 test turn 2663, FAQ \"Is parking available at the Dojo Noodle Bar?\""
+  },
+  {
+    "q": "Not yet, do they accept credit cards?",
+    "answerable": false,
+    "subject": "payment",
+    "source": "DSTC9 Track 1 test turn 687, FAQ \"Do you take credit cards?\""
+  },
+  {
+    "q": "do you happen to know if they take reservations uhhh in advance",
+    "answerable": false,
+    "subject": "reservations",
+    "source": "DSTC9 Track 1 test turn 1289, FAQ \"Are reservations accepted at Bistro At The Cliff House?\""
+  }
+]
