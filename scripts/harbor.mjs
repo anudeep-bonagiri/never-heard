@@ -4,11 +4,15 @@
 // asks it two questions in headless Chrome on a real model. The example's own files in
 // spike/vendor are not touched.
 //
+// The site's facts are on two pages, so the attach line passes both. The gap is the first
+// subject in TOPICS that the site never mentions (wifi). The script checks that against the
+// site's own files first.
+//
 // Two things here are test tools, not part of the drop-in: the example's router is
 // pointed at a small Gemini proxy in this script (the example expects a visitor's Otari
 // key), and reports go to api/report.js with rows in memory. Needs GEMINI_API_KEY.
 import { createServer } from "node:http";
-import { cp, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { cp, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { extname, join, normalize } from "node:path";
@@ -27,7 +31,7 @@ await cp(at("site/never-heard.js"), join(dir, "never-heard.js"));
 
 // The README's lines. boot() is already in the example, so two lines are added.
 const BOOT = /(const booted = await boot\("#agent-app", \{[^}]*\}\);)/;
-const ATTACH = `window.__neverHeard = attach(booted, { endpoint: "/api/report", pageText: () => document.querySelector("main").innerText });`;
+const ATTACH = `window.__neverHeard = attach(booted, { endpoint: "/api/report", facts: async () => document.querySelector("main").innerText + (await (await fetch("policies.html")).text()).replace(/<[^>]+>/g, " ") });`;
 let siteJs = await readFile(join(dir, "site.js"), "utf8");
 if (!BOOT.test(siteJs)) { console.error("The example's site.js no longer has the boot() call this script looks for."); process.exit(1); }
 siteJs = `import { attach } from "./never-heard.js";\n` + siteJs.replace(BOOT, `$1\n      ${ATTACH}\n      window.__trace = booted.trace; // for this script only`);
@@ -94,15 +98,18 @@ try {
   const page = await chrome.open(`${origin}/`, "!!window.__neverHeard && !!window.__trace");
   line(await page(`[...document.querySelectorAll("script")].length > 0 && !document.querySelector(".never-heard-card")`), "The example boots with never-heard.js attached, and no card shows before a question", await page(`document.querySelector("#assistant-status").textContent`));
 
+  const files = (await Promise.all((await readdir(dir, { recursive: true })).filter((f) => /\.(html|js|json)$/.test(f) && !/^(runtime|tests)\/|never-heard/.test(f)).map((f) => readFile(join(dir, f), "utf8")))).join("\n");
+  line(/dog/i.test(files) && !/wi-?fi|internet/i.test(files), "The site's own files cover dogs and never mention wifi", `dog: ${(files.match(/dog/gi) || []).length} times, wifi or internet: ${(files.match(/wi-?fi|internet/gi) || []).length}`);
+
   const known = await ask(page, "Which trips welcome dogs?");
   line(!known.error && known.answer && !known.card, "A question the site answers: no card", `answer: "${known.answer}" ${known.error}`);
 
-  const gap = await ask(page, "Do you have parking at the quay?");
-  line(!gap.error && /Topic: parking\./.test(gap.card), "A question it cannot answer: the card names the topic", `answer: "${gap.answer}" ${gap.error} card: "${gap.card}"`);
+  const gap = await ask(page, "Is there wifi on the boat?");
+  line(!gap.error && /Topic: wifi\./.test(gap.card), "A question the site does not answer: the card names the topic", `answer: "${gap.answer}" ${gap.error} card: "${gap.card}"`);
 
   await page(click("Review and send"));
   const dialog = await wait(page, `document.querySelector("dialog[open]")?.innerText || ""`);
-  line(dialog.includes("never_heard_report") && dialog.includes("irreversible") && dialog.includes("Topic: parking.") && dialog.includes(origin), "The runtime's own dialog shows the address and the exact line", dialog);
+  line(dialog.includes("never_heard_report") && dialog.includes("irreversible") && dialog.includes("Topic: wifi.") && dialog.includes(origin), "The runtime's own dialog shows the address and the exact line", dialog);
   line(reports === 0, "Nothing is sent while the dialog is open", `POSTs to /api/report: ${reports}`);
   await page(click("Confirm actions"));
   const after = await wait(page, `(document.querySelector(".never-heard-card")?.innerText || "").match(/Sent .*|Not sent.*/)?.[0] || ""`);

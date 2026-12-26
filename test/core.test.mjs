@@ -164,3 +164,12 @@ test("word check on the organisers' pizza example", { skip: existsSync(PIZZA) ? 
   assert.ok(caught.length >= 4, `caught only ${caught.length}`);
   assert.ok(flagged.length <= 1, `flagged ${flagged.length}`);
 });
+
+test("a right answer from another page of the site is a miss only when that page was left out", () => {
+  // The organisers' Harbor Tours example: the car park is on policies.html, not on the home page.
+  const home = "Harbor Tours. Boat trips from Fish Quay. Dogs on a lead are welcome on the Harbor and Lighthouse Loop.";
+  const policies = "There's no parking on Fish Quay. The pay car park on Harbor Road is a five-minute walk from the hut.";
+  const asked = { question: "Do you have parking at the quay?", answer: "Yes, there is a pay car park on Harbor Road, which is a five-minute walk from the ticket hut." };
+  assert.equal(detectMiss({ ...asked, corpus: corpusOf(home, policies) }), null);
+  assert.deepEqual(detectMiss({ ...asked, corpus: corpusOf(home) }), { kind: "not_in_site", topic: "parking" });
+});

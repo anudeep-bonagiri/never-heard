@@ -80,6 +80,8 @@ PASS  Confirm sends one report
 HARBOR PASS: 5 model calls. Added to the example: never-heard.js, one import line and one attach line in site.js. Test tools: the model proxy and in-memory rows.
 ```
 
+Correction, added 2026-12-26: that site does cover parking, on policies.html, so this answer was right and the flag was a false alarm. The run had passed only the home page to Never Heard. The later run at the end of this file passes both pages and asks about wifi, which no file of the site mentions.
+
 ## 2026-12-26 16:08 PASS command: `env STORE=supabase node checks/database.mjs`
 Commit: 05a6817
 Exit 0 in 8 s
@@ -127,6 +129,8 @@ PASS  Confirm sends one report
       card: "Sent 1 line. Thank you." POSTs to /api/report: 1
 HARBOR PASS: 5 model calls. Added to the example: never-heard.js, one import line and one attach line in site.js. Test tools: the model proxy and in-memory rows.
 ```
+
+Correction, added 2026-12-26: that site does cover parking, on policies.html, so this answer was right and the flag was a false alarm. The run had passed only the home page to Never Heard. The later run at the end of this file passes both pages and asks about wifi, which no file of the site mentions.
 
 ## 2026-12-26 16:37 PASS command: `env STORE=supabase node checks/database.mjs`
 Commit: e0b6d60

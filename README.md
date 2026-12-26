@@ -63,6 +63,8 @@ The status line says so in one sentence: no key on this copy of the site, too ma
 - **Subjects the shop never mentions**, 20 questions people asked about restaurants (DSTC9 Track 1, `scripts/draw-questions.mjs`).
 - **Details of what it does publish**, 20 questions people asked while ordering pizza (Taskmaster-1, `scripts/draw-details.mjs`), such as "How long until my order is ready?". The rules in `never-heard.js` were committed before this set was drawn, and the set was committed before its first score.
 
+![Twenty questions a sample shop's agent could not answer, each tagged with its topic. Without Never Heard the owner hears about 0. With it, all 20 can reach the owner.](docs/media/zero-to-twenty.png)
+
 In each set the shop's facts answer 10 and do not answer 10. One run each, on 2026-12-26, on `gemini-3.5-flash-lite`. Every answer is in `docs/score.json`, `docs/score-details.json` and `docs/score-loose.json`.
 
 | | Gaps caught | False alarms |
@@ -77,7 +79,7 @@ In each set the shop's facts answer 10 and do not answer 10. One run each, on 20
 - In the first run the two rows tie, because the agent says "I do not know" on every gap. In the three false alarms the agent said it too: it did not know how big "a large" is on a menu where every pizza is 12 inches, and it was unsure about gluten in the other pizzas.
 - In the loose run the page check caught one more gap than the agent's own words: "We currently do not offer any pizza specials", which the shop never said. It missed one of the same kind, about cinnamon bread sticks.
 - That table shows the second loose run. The first one said 18 to 13 (commit `0600862`). "The agent's own words" are read by the refusal pattern `ADMITS`, and it could not read "I do not have information about". That made the rival look worse than it is. With the pattern fixed, the first run's answers count 19 to 17.
-- So on questions like these, trusting a careful agent does nearly as well. The page check is for the answers an agent makes up, such as the car park in "Add it to your site", and for allergens the shop does not name.
+- So on questions like these, trusting a careful agent does nearly as well. The page check is for the answers an agent makes up, such as the pizza specials above, and for allergens the shop does not name.
 - Without Never Heard the owner learns of 0 of the 20. With it, of all 20 when the visitor says yes: 16 under a listed topic and 4 as "other". A topic can be the wrong one: "How much is an order of wings?" came in as "orders".
 - It is a small test on one sample shop. Nobody has measured how many visitors say yes.
 
@@ -118,15 +120,17 @@ const booted = await boot("#agent-app", { originUrl });   // the reference runti
 attach(booted, { endpoint: "/api/report", facts: () => JSON.stringify(yourFacts()) });
 ```
 
-`facts` returns what your agent answers from. If the facts are on the page, pass `pageText: () => document.querySelector("main").innerText` instead. With neither, Never Heard reads only the published network file, without its sample questions. The endpoint must be on your own origin. `api/report.js` and `supabase/schema.sql` are the server side.
+`facts` returns what your agent answers from. If the facts are on the page, pass `pageText: () => document.querySelector("main").innerText` instead. Pass every page your agent reads: a right answer from a page you left out is flagged by mistake. With neither, Never Heard reads only the published network file, without its sample questions. The endpoint must be on your own origin. `api/report.js` and `supabase/schema.sql` are the server side.
 
-It also ran on a site it was not written for. `npm run harbor` copies the organisers' Harbor Tours example, adds this file and two lines to its `site.js` (the import and `attach` with `pageText`), and asks two questions on Gemini. The run of 2026-12-26 is in `docs/PROOF.md`:
+It also ran on a site it was not written for. `npm run harbor` copies the organisers' Harbor Tours example, adds this file and two lines to its `site.js` (the import and `attach` with `facts` that read its two pages), and asks two questions on Gemini. The run of 2026-12-26 is in `docs/PROOF.md`:
 
 - "Which trips welcome dogs?" got a good answer and no card.
-- "Do you have parking at the quay?" That site says nothing about parking. The model made up a car park, and the card said "Topic: parking. Not in the site's published facts." This is the second kind of miss, on a real model.
+- "Is there wifi on the boat?" No file of that site mentions wifi, and the script checks that first. The agent said it had no information, and the card said "Topic: wifi. No answer found."
 - The runtime's own dialog showed the address and that line, nothing was sent while it was open, and Confirm sent one report.
 
-Two limits of that run. With no `facts` and no `pageText`, the dogs answer was flagged by mistake, because that site's facts come from site actions and are not in its network file. And the example expects a visitor's Otari key, so the script points its router at Gemini through a small test proxy. It needs `GEMINI_API_KEY` and the clone that `npm run spike -- --no-key` makes.
+An earlier run asked about parking and passed only the home page. This README then said the agent had made up a car park. It had not: the car park is on that site's policies page, so the flag was the mistake. `npm test` now covers that case.
+
+One limit of the run: the example expects a visitor's Otari key, so the script points its router at Gemini through a small test proxy. It needs `GEMINI_API_KEY` and the clone that `npm run spike -- --no-key` makes.
 
 ## Credits
 
