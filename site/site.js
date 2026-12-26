@@ -1,7 +1,8 @@
 // Boots the reference runtime on the visitor pane, attaches Never Heard, and keeps the
 // owner pane in step.
 import { attach } from "./never-heard.js";
-import { renderOwner, tabAnswers, TOKEN_KEY } from "./owner.js";
+import { loadRows, renderOwner, tabAnswers, TOKEN_KEY } from "./owner.js";
+import { FACTS, setOwnerLines, shopFacts } from "./shop-facts.js";
 
 const status = document.querySelector("#assistant-status");
 const ownerRoot = document.querySelector("#owner-weeks");
@@ -27,24 +28,35 @@ document.querySelector("#owner-token-form").addEventListener("submit", (event) =
   showOwnerMode();
 });
 
-const tabFacts = () => tabAnswers().map((row) => `- About ${row.topic}: ${row.line}`).join("\n");
+// The page shows the same facts the get_shop_facts action returns.
+const factLines = [
+  `${FACTS.address}. Phone ${FACTS.phone}. ${FACTS.hours} ${FACTS.orders}`,
+  `${FACTS.pizzas.map((p) => `${p.name} ${p.price} (${p.diet})`).join(". ")}. ${FACTS.size}.`,
+];
+document.querySelector("#shop-facts").replaceChildren(...factLines.map((line) => Object.assign(document.createElement("p"), { textContent: line })));
 
-// Answers kept in this tab go to this tab's assistant only, in the same form the
-// network endpoint uses for an owner's line. The published network is not touched.
-function giveTabAnswers() {
+// Give this tab's assistant every line the owner has published, and the lines typed in this
+// tab. A line typed here without the owner's token goes no further than this tab: the
+// published network is not touched. get_shop_facts returns the lines, and the front agent's
+// instructions carry them in the form api/network.js uses.
+async function refreshAgent() {
+  const published = (await loadRows()).rows?.filter((row) => row.kind === "answer" && row.line) || [];
+  setOwnerLines([...published, ...tabAnswers()]);
+  if (window.__neverHeard) window.__neverHeard.state.corpus = null;
   const network = engine?.top?.network;
-  const spec = network?.getAgentSpec(network.findFrontMan());
-  if (spec && tabAnswers().length) spec.instructions += `\nFacts the owner added later. Treat them like the facts above:\n${tabFacts()}\n`;
+  if (!network) return;
+  const front = network.findFrontMan();
+  const fresh = await (await fetch("/api/network", { cache: "no-store" })).json();
+  const mine = tabAnswers().map((row) => `- About ${row.topic}: ${row.line}`).join("\n");
+  network.getAgentSpec(front).instructions = fresh.tools.find((tool) => tool.name === front).instructions
+    + (mine ? `\nFacts the owner added later. Treat them like the facts above:\n${mine}\n` : "");
 }
 
 async function refreshOwner() {
   try {
     showOwnerMode();
     await renderOwner(ownerRoot, storeStatus, async () => {
-      // Load the published network again, so the next question in this tab is answered
-      // from the owner's line as a new visitor's would be. Then add this tab's own lines.
-      if (engine) { await engine.loadTop(); giveTabAnswers(); }
-      window.__neverHeard.state.corpus = null;
+      await refreshAgent();
       await refreshOwner();
     });
   } catch (error) {
@@ -63,10 +75,11 @@ try {
   window.__engine = engine; // for the checks in scripts/ and checks/
   status.textContent = needsKey() ? NEEDS_KEY : "Assistant ready.";
   window.__neverHeard = attach(booted, {
-    endpoint: "/api/report",
+    endpoint: new URL("api/report", base).href,
     mount: document.querySelector("#never-heard-mount"),
-    pageText: () => `${document.querySelector("#shop-facts").textContent}\n${tabFacts()}`,
+    facts: () => JSON.stringify(shopFacts()), // what get_shop_facts returns, word for word
   });
+  await refreshAgent().catch((error) => console.error("Could not read the owner's lines", error));
 
   const app = document.querySelector("#agent-app");
   // The runtime opens its key settings when no key is saved. On a phone that fills the
@@ -87,7 +100,7 @@ try {
     if (ev.kind !== "run") return;
     if (ev.phase === "start") status.textContent = "Asking the assistant…";
     if (ev.phase === "end") status.textContent = ev.status === "error"
-      ? "The assistant could not answer. The AI model did not reply. Try again in a minute, or check the key in AI model settings."
+      ? `The assistant could not answer. ${engine.publisherFundedLLM && ev.error ? String(ev.error).slice(0, 200) : "The AI model did not reply. Try again in a minute, or check the key in AI model settings."}`
       : !String(ev.answerPreview || "").trim()
         ? "The assistant could not answer. The AI model sent back an empty reply. Try again."
         : "Assistant ready.";

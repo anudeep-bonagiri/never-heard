@@ -1,5 +1,7 @@
 // Local dev server: serves site/ and runs the functions in api/ the way Vercel does.
 // Run: npm run dev  (PORT=5173 by default)
+// Reads .env.local when it is there. Rows stay in this process's memory, so tests never
+// write to the public ledger. STORE=supabase npm run dev uses the real table.
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
 import { existsSync } from "node:fs";
@@ -13,7 +15,7 @@ const PUBLIC_JSON = new Set(["/agent-manifest.json", "/links.json"]);
 export const server = createServer(async (req, res) => {
   const url = new URL(req.url, "http://localhost");
   try {
-    const api = /^\/api\/([a-z]+)$/.exec(url.pathname);
+    const api = /^\/api\/([a-z]+(?:\/[a-z]+)*)$/.exec(url.pathname);
     if (api && existsSync(join(ROOT, "api", `${api[1]}.js`))) {
       const handler = (await import(join(ROOT, "api", `${api[1]}.js`))).default;
       return await handler(req, res);
@@ -31,6 +33,8 @@ export const server = createServer(async (req, res) => {
 });
 
 if (import.meta.url === `file://${process.argv[1]}`) {
+  try { process.loadEnvFile(join(ROOT, ".env.local")); } catch {}
+  if (process.env.STORE !== "supabase") delete process.env.SUPABASE_URL;
   const port = Number(process.env.PORT || 5173);
   server.listen(port, "127.0.0.1", () => console.log(`Never Heard dev server: http://127.0.0.1:${port}/`));
 }

@@ -14,7 +14,12 @@ const STOP = new Set(("a an the and or but if then so of to in on at by for from
   "get got give take make made need needs want wants like know tell say ask show find see look use offer offers sell sells option options thing things " +
   "available possible way kind type sort one two shop store site place time today tomorrow now ever still let lets am pm ok okay").split(" "));
 
-const ADMITS = /\b(i (do not|don't|dont) know|i (am|'m) not sure|i (do not|don't) have (that|this|any|the|enough) (information|info|details|data)|(no|not any) information (on|about)|i (cannot|can't|could not|couldn't) (find|answer|tell|say|confirm)|unable to (find|answer|confirm)|not (mentioned|listed|covered|something i (know|have)))/i;
+const ADMITS = /\b(i (do not|don't|dont) know|i (am|'m) not sure|i (do not|don't) have (that|this|any|the|enough) (information|info|details|data)|(no|not any) information (on|about)|i (cannot|can't|could not|couldn't) (find|answer|tell|say|confirm)|unable to (find|answer|confirm)|(do|does) not (mention|cover|include|say|list)|(don't|doesn't) (mention|cover|include|say|list)|not (mentioned|listed|covered|something i (know|have)))/i;
+
+/** True when the answer says it did not know. A curly apostrophe counts as a straight one. */
+export function admits(answer) {
+  return ADMITS.test(String(answer).replace(/[‘’ʼ]/g, "'"));
+}
 
 function rawWords(text) {
   return String(text).toLowerCase().replace(/[’']/g, "").match(/[a-z0-9]+(?:-[a-z0-9]+)*/g) || [];
@@ -153,11 +158,29 @@ export function topicOf(list) {
   return null;
 }
 
+// Whether the site publishes anything under a listed topic: "takeaway" is not in the text,
+// but "pickup" is.
+function published(topic, corpus) {
+  return [...topic.split(" "), ...TOPICS[topic].split(" ")].some((word) => covered(stem(word), corpus));
+}
+
+/**
+ * True when the answer stands on the site's own words although the question used others:
+ * "When do you shut?" "We close at 9 pm." More than half of the answer's words are
+ * published, and the question names no listed topic the site says nothing about.
+ */
+function backed(answer, missing, corpus) {
+  if (missing.some((term) => { const topic = topicOf([term]); return topic && !published(topic, corpus); })) return false;
+  const words = [...new Set(rawWords(answer).filter((raw) => (raw.length > 2 || /\d/.test(raw)) && !raw.split("-").every((part) => STOP.has(part))).map(stem))];
+  return words.filter((word) => covered(word, corpus)).length * 2 > words.length;
+}
+
 /**
  * Decide whether one answer is a miss.
  * no_answer: the agent said it did not know.
  * not_in_site: the agent answered, but half or more of the question's subject words appear
- * nowhere in the site's published text, so nothing stands behind the answer.
+ * nowhere in the site's published text, and the answer's own words do not either, so
+ * nothing stands behind the answer.
  * An empty answer is a failed run, not a miss.
  * Returns null, or {kind, topic}. The topic is a name from TOPICS, or "other".
  */
@@ -165,10 +188,10 @@ export function detectMiss({ question, answer, corpus }) {
   if (!String(answer ?? "").trim()) return null;
   const keys = keyTerms(question, corpus);
   // The agent said it did not know, and every subject word was private: count it, name nothing.
-  if (!keys.length) return privateWords(question, corpus).size && ADMITS.test(String(answer)) ? { kind: "no_answer", topic: OTHER } : null;
+  if (!keys.length) return privateWords(question, corpus).size && admits(answer) ? { kind: "no_answer", topic: OTHER } : null;
   const missing = keys.filter((term) => !covered(term, corpus));
-  if (ADMITS.test(String(answer))) return { kind: "no_answer", topic: topicOf(missing) || topicOf(keys) || OTHER };
-  if (missing.length * 2 >= keys.length) return { kind: "not_in_site", topic: topicOf(missing) || OTHER };
+  if (admits(answer)) return { kind: "no_answer", topic: topicOf(missing) || topicOf(keys) || OTHER };
+  if (missing.length * 2 >= keys.length && !backed(answer, missing, corpus)) return { kind: "not_in_site", topic: topicOf(missing) || OTHER };
   return null;
 }
 
@@ -198,11 +221,23 @@ export function weekOf(date = new Date()) {
   return `${d.getUTCFullYear()}-W${String(week).padStart(2, "0")}`;
 }
 
+/** The network file without its sample questions and model name. A question is not a fact. */
+export function publishedText(networkText) {
+  try {
+    const network = JSON.parse(networkText);
+    delete network.llm_config;
+    if (network.metadata) delete network.metadata.sample_queries;
+    return JSON.stringify(network);
+  } catch { return networkText; }
+}
+
 /**
  * Wire Never Heard to a booted reference runtime.
  * booted: what the runtime's boot() returned ({engine, trace, actions}).
  * options.endpoint: same-origin URL that receives the lines. options.mount: where the
- * card goes. options.pageText: () => string, the site's visible facts.
+ * card goes. options.facts: () => string, everything the agent is given to answer from, such
+ * as what the site's read action returns. Without it, the published network file is read.
+ * options.pageText: () => string, more visible facts to add to the network file.
  */
 export function attach(booted, options = {}) {
   const { engine, trace } = booted;
@@ -217,22 +252,27 @@ export function attach(booted, options = {}) {
     effect: "irreversible",
     inputSchema: {
       type: "object", additionalProperties: false, required: ["lines"],
-      properties: { lines: { type: "array", minItems: 1, maxItems: 8, items: { type: "string", maxLength: 90 } } },
+      properties: { lines: { type: "array", minItems: 1, maxItems: 8, items: { type: "string", maxLength: 90 },
+        description: `One line per missing subject, each exactly in the form "Topic: parking. ${KIND_TEXT.no_answer}" with a topic from this list: ${Object.keys(TOPICS).join(", ")}, other.` } },
     },
     execute: async (args) => {
       // No cookies and no referrer: the body is the lines and nothing else.
       const response = await fetch(endpoint, { method: "POST", credentials: "omit", referrerPolicy: "no-referrer", headers: { "content-type": "application/json" }, body: JSON.stringify({ lines: args.lines }) });
-      return { httpStatus: response.status, ...(await response.json().catch(() => ({}))) };
+      const result = await response.json().catch(() => ({}));
+      if (result.ok) window.dispatchEvent(new CustomEvent("never-heard:sent", { detail: { lines: args.lines } }));
+      return { httpStatus: response.status, ...result };
     },
   });
 
   async function corpus() {
-    // Published network text, fetched as any caller would, plus the page's visible text.
+    // The facts the site says its agent answers from.
+    if (options.facts) return corpusOf(await options.facts());
+    // Or the published network text, fetched as any caller would, plus the page's visible text.
     const top = engine.top;
     const url = new URL(top.manifest.networks[0].hocon, top.base.replace(/\/?$/, "/"));
     const networkText = await fetch(url, { credentials: "omit" }).then((r) => r.text());
     const pageText = options.pageText ? options.pageText() : "";
-    return corpusOf(networkText, pageText);
+    return corpusOf(publishedText(networkText), pageText);
   }
 
   async function check(question, answer) {
@@ -327,7 +367,6 @@ export function attach(booted, options = {}) {
       const result = receipts[0]?.result;
       if (receipts[0]?.status === "succeeded" && result?.ok) {
         finish(`Sent ${result.stored} line${result.stored === 1 ? "" : "s"}. Thank you.`);
-        window.dispatchEvent(new CustomEvent("never-heard:sent", { detail: { lines } }));
       } else {
         finish(`Not sent. ${result?.reason || receipts[0]?.error || "The site did not accept the lines."}`);
       }

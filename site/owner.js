@@ -1,7 +1,7 @@
 // The owner's one list: misses counted by week and topic, with a box to add the answer.
 export const STORE_TEXT = {
   supabase: "Storage connected.",
-  memory: "Supabase is not connected. Rows are kept in this dev server's memory and are lost when it stops. This is a test setup, not the live product.",
+  memory: "Test copy: rows live in this dev server's memory and are lost when it stops.",
   none: "Storage is not connected. Nothing can be stored or shown yet.",
 };
 

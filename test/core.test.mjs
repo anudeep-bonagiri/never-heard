@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { existsSync, readFileSync } from "node:fs";
-import { corpusOf, detectMiss, keyTerms, lineFor, listed, parseLine, privateWords, weekOf } from "../site/never-heard.js";
+import { corpusOf, detectMiss, keyTerms, lineFor, listed, parseLine, privateWords, publishedText, weekOf } from "../site/never-heard.js";
 
 test("key terms drop filler words and keep hyphenated words whole", () => {
   assert.deepEqual(keyTerms("Do you have gluten-free options?"), ["gluten-free"]);
@@ -24,6 +24,28 @@ test("a grounded answer is not a miss", () => {
   const corpus = corpusOf("Open Tuesday to Sunday, 12 pm to 9 pm. Closed on Mondays.");
   assert.equal(detectMiss({ question: "What time do you close on Sunday?", answer: "We close at 9 pm.", corpus }), null);
   assert.equal(detectMiss({ question: "hello", answer: "Hi!", corpus }), null);
+});
+
+const SHOP = "Pickup or delivery. Delivery is free. Open Tuesday to Sunday, 12 pm to 9 pm. Phone 555-0188.";
+
+test("a curly apostrophe is still an admitted miss", () => {
+  const corpus = corpusOf(SHOP);
+  assert.deepEqual(detectMiss({ question: "Do you have parking?", answer: "I don\u2019t know.", corpus }), { kind: "no_answer", topic: "parking" });
+});
+
+test("a sample question in the network file is not a published fact", () => {
+  const network = JSON.stringify({ metadata: { sample_queries: ["Do you have parking?"] }, tools: [{ instructions: SHOP }] });
+  const corpus = corpusOf(publishedText(network));
+  assert.deepEqual(detectMiss({ question: "Do you have parking?", answer: "Yes, there is free parking behind the shop.", corpus }), { kind: "not_in_site", topic: "parking" });
+  assert.equal(detectMiss({ question: "Do you deliver?", answer: "Yes, delivery is free.", corpus }), null);
+});
+
+test("other words for a published fact are not a miss, an unpublished subject is", () => {
+  const corpus = corpusOf(SHOP);
+  assert.equal(detectMiss({ question: "Do you do takeaway?", answer: "Yes, we offer pickup and delivery.", corpus }), null);
+  assert.equal(detectMiss({ question: "When do you shut tonight?", answer: "We are open until 9 pm.", corpus }), null);
+  assert.deepEqual(detectMiss({ question: "Is there parking?", answer: "Yes, free with any pickup or delivery.", corpus }), { kind: "not_in_site", topic: "parking" });
+  assert.deepEqual(detectMiss({ question: "Is there parking?", answer: "Yes.", corpus }), { kind: "not_in_site", topic: "parking" });
 });
 
 test("a line reads back to the same topic and kind, and free text does not", () => {
