@@ -68,10 +68,13 @@ document.querySelector("#shop-facts").replaceChildren(...factLines.map((line) =>
 // tab. A line typed here without the owner's token goes no further than this tab: the
 // published network is not touched. get_shop_facts returns the lines, and the front agent's
 // instructions carry them in the form api/network.js uses.
-async function refreshAgent() {
+async function readOwnerLines() {
   const published = (await loadRows()).rows?.filter((row) => row.kind === "answer" && row.line) || [];
   setOwnerLines([...published, ...tabAnswers()]);
   shelf.render();
+}
+async function refreshAgent() {
+  await readOwnerLines();
   if (window.__neverHeard) window.__neverHeard.state.corpus = null;
   const network = engine?.top?.network;
   if (!network) return;
@@ -100,8 +103,20 @@ async function refreshOwner() {
 const needsKey = () => !engine.mockLLM && !engine.publisherFundedLLM && (!engine.byokKey || engine.byokKey === "demo");
 const NEEDS_KEY = "The assistant needs an AI provider key. Add one in AI model settings.";
 
+// A suggested question is asked at once, as if the visitor had typed it and pressed Send. One
+// pressed while the assistant is still connecting is kept, and asked when it is ready.
+let askNow = null, early = "";
+for (const button of document.querySelectorAll("button.try")) {
+  button.addEventListener("click", () => { if (askNow) askNow(button.textContent); else early = button.textContent; });
+}
+
 try {
-  const { boot } = await import("./runtime/index.js");
+  // The owner's published lines are read before the assistant can be asked anything. After
+  // boot() nothing waits, so no question can slip in before the page is listening.
+  const [{ boot }] = await Promise.all([
+    import("./runtime/index.js"),
+    readOwnerLines().catch((error) => console.error("Could not read the owner's lines", error)),
+  ]);
   const booted = await boot("#agent-app", { originUrl: base, sandboxWorkerUrl: new URL("runtime/sandbox-worker.js", base).href });
   engine = booted.engine;
   window.__engine = engine; // for the checks in scripts/ and checks/
@@ -111,7 +126,6 @@ try {
     mount: document.querySelector("#never-heard-mount"),
     facts: () => JSON.stringify(shopFacts()), // what get_shop_facts returns, word for word
   });
-  await refreshAgent().catch((error) => console.error("Could not read the owner's lines", error));
 
   const app = document.querySelector("#agent-app");
   // The runtime opens its key settings when no key is saved. On a phone that fills the
@@ -140,22 +154,20 @@ try {
       else shelf.setMood("");
     }
     if (ev.phase === "end") status.textContent = ev.status === "error"
-      ? `The assistant could not answer. ${engine.publisherFundedLLM && ev.error ? String(ev.error).slice(0, 200) : "The AI model did not reply. Try again in a minute, or check the key in AI model settings."}`
+      ? `The assistant could not answer. ${engine.publisherFundedLLM && ev.error ? (/router|CORS|HTTP/.test(ev.error) ? "The AI model could not be reached. Check your connection and ask again." : String(ev.error).slice(0, 200)) : "The AI model did not reply. Try again in a minute, or check the key in AI model settings."}`
       : !String(ev.answerPreview || "").trim()
         ? "The assistant could not answer. The AI model sent back an empty reply. Try again."
         : "Assistant ready.";
   });
 
-  // A suggested question is asked at once, as if the visitor had typed it and pressed Send.
-  for (const button of document.querySelectorAll("button.try")) {
-    button.addEventListener("click", () => {
-      const input = app.querySelector("#ns-input");
-      if (!input) return;
-      input.value = button.textContent;
-      if (noKey()) return;
-      app.querySelector("#ns-send")?.click();
-    });
-  }
+  askNow = (question) => {
+    const input = app.querySelector("#ns-input");
+    if (!input) return;
+    input.value = question;
+    if (noKey()) return;
+    app.querySelector("#ns-send")?.click();
+  };
+  if (early) askNow(early);
 } catch (error) {
   status.textContent = "The assistant could not load.";
   console.error("Assistant startup failed", error);
