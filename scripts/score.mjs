@@ -4,7 +4,14 @@
 //   checks/data/questions.json (scripts/draw-questions.mjs): subjects the shop never mentions. Writes docs/score.json.
 //   checks/data/details.json (scripts/draw-details.mjs): details of subjects it does publish. Writes docs/score-details.json.
 // Needs GEMINI_API_KEY.
+//
+// npm run score -- --loose asks the same 40 with the two "say exactly: I do not know" lines
+// taken out of the agents' instructions, as on a site whose owner never thought to write them.
+// Written down before the first loose run. It writes docs/score-loose.json. In that run a small
+// proxy in this script passes the requests to Gemini, because /api/ask answers only the shop's
+// own instructions.
 // Next to it, the simpler rule: trust the model's own "I do not know".
+import { createServer } from "node:http";
 import { readFile, writeFile } from "node:fs/promises";
 import { startChrome } from "./chrome.mjs";
 import { admits } from "../site/never-heard.js";
@@ -15,12 +22,38 @@ try { process.loadEnvFile(at(".env.local").pathname); } catch {}
 if (!process.env.GEMINI_API_KEY) { console.error("Set the GEMINI_API_KEY environment variable, then run this again."); process.exit(1); }
 delete process.env.SUPABASE_URL; // rows stay in memory: a test never writes to the public ledger
 process.env.ASK_PER_VISITOR = "500";
-const { server } = await import("./dev.mjs");
+const LOOSE = process.argv.includes("--loose");
+const { server: site } = await import("./dev.mjs");
+const server = LOOSE ? createServer(loose) : site;
 await new Promise((r) => server.listen(0, "127.0.0.1", r));
 const origin = `http://127.0.0.1:${server.address().port}/`;
 const model = (await json("site/network.base.json")).llm_config.model_name;
 const SETS = [["checks/data/questions.json", "docs/score.json"], ["checks/data/details.json", "docs/score-details.json"]];
 const chrome = await startChrome();
+
+async function loose(req, res) {
+  if (req.url.startsWith("/api/network")) {
+    const network = await json("site/network.base.json");
+    for (const tool of network.tools) if (tool.instructions) {
+      const before = tool.instructions;
+      tool.instructions = before.replace(/If the (facts|menu) (do|does) not cover the question, say exactly: I do not know\.( Do not guess and do not use general knowledge\.)?\n/, "");
+      if (tool.instructions === before) throw new Error(`${tool.name} has no "I do not know" line to take out`);
+    }
+    return res.writeHead(200, { "content-type": "application/json" }).end(JSON.stringify(network));
+  }
+  if (req.url === "/api/ask/chat/completions") {
+    let text = ""; for await (const chunk of req) text += chunk;
+    const { messages, tools } = JSON.parse(text);
+    const reply = await fetch("https://generativelanguage.googleapis.com/v1beta/openai/chat/completions", {
+      method: "POST", headers: { "content-type": "application/json", authorization: `Bearer ${process.env.GEMINI_API_KEY}` },
+      body: JSON.stringify({ model, messages, ...(tools?.length ? { tools, tool_choice: "auto" } : {}), stream: true, temperature: 0, max_tokens: 400 }),
+    });
+    res.writeHead(reply.ok ? 200 : 502, { "content-type": reply.ok ? "text/event-stream; charset=utf-8" : "text/plain" });
+    if (reply.ok) for await (const chunk of reply.body) res.write(chunk);
+    return res.end();
+  }
+  return site.emit("request", req, res);
+}
 
 async function ask(row) {
   const page = await chrome.open(origin, "!!window.__neverHeard && /ready/i.test(document.querySelector('#assistant-status').textContent)", { fresh: true });
@@ -50,6 +83,8 @@ await Promise.all([1, 2, 3, 4, 5].map(worker));
 await chrome.close(); server.close();
 if (failed) { console.error(`Stopped, nothing written. ${failed}`); process.exit(1); }
 
+if (LOOSE) SETS.splice(0, 2, ["both sets, agents not told to say they do not know", "docs/score-loose.json"]);
+if (LOOSE) sets.splice(0, 2, sets.flat());
 const count = (list, test) => list.filter(test).length;
 for (const [n, [path, out]] of SETS.entries()) {
   const from = sets.slice(0, n).flat().length, records = done.slice(from, from + sets[n].length);
