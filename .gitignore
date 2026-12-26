@@ -33,3 +33,6 @@ docs/facts.json
 spike/vendor/
 docs/inspo/
 docs/style.json
+# the entry's own words, pasted into the form
+docs/STORY.md
+docs/ENTRY.json

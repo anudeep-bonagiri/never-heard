@@ -2,7 +2,21 @@
 
 For small site owners: learn what your agent could not answer, with the visitor's yes and no transcripts.
 
-On the open agentic web the agent runs in the visitor's browser, so the owner sees nothing. Never Heard is one file, `site/never-heard.js`, that a conforming site adds next to the reference runtime.
+On the open agentic web the agent runs in the visitor's browser, so the owner sees nothing. Never Heard is one file, [`site/never-heard.js`](site/never-heard.js), that a conforming site adds next to the reference runtime.
+
+![The sample shop's shelf. Every jar is a fact the agent knows. One bare spot is tagged "parking", the topic it could not answer.](docs/media/bare-spot.png)
+
+Try it: https://anudeepb.tech/hackathon/open-agentic-web
+
+## Where the spec does the work
+
+| Part of the spec | What it does here | File |
+|---|---|---|
+| Site action marked irreversible | The runtime shows the address and the exact lines, and nothing is sent before Confirm | [`site/never-heard.js`](site/never-heard.js), `attach` |
+| Grounded site action | The agent reads the shop's facts from `get_shop_facts` | [`site/site-actions.js`](site/site-actions.js) |
+| Trace events of the reference runtime | Page code reads each question and answer, and spots a miss without the model | [`site/never-heard.js`](site/never-heard.js), `detectMiss` |
+| Published network file | Built on each request, so an owner's line reaches the next visitor's agent | [`api/network.js`](api/network.js) |
+| Publisher-funded router | A visitor with no key can ask. The key stays on the server | [`api/ask/chat/completions.js`](api/ask/chat/completions.js) |
 
 ## What runs today
 
@@ -60,7 +74,7 @@ Rows live in one Supabase table, `never_heard_rows` (`supabase/schema.sql`). A s
 
 ## Run it
 
-Needs Node 22 or newer, git and Google Chrome. No npm packages, no keys, no install step.
+Needs Node 22 or newer, git and Google Chrome. No keys, nothing to install from npm.
 
 ```shell
 npm run spike -- --no-key   # clones the organisers' repo, proves the runtime behaviour
