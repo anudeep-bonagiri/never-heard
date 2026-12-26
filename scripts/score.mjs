@@ -1,7 +1,9 @@
 // The score of the miss check, on real answers. Run: npm run score
-// Asks the 20 questions in checks/data/questions.json (written by people, see
-// scripts/draw-questions.mjs) through the real page, each in a fresh visit, on the model
-// named in site/network.base.json. Needs GEMINI_API_KEY. Writes docs/score.json.
+// Asks two sets of 20 questions through the real page, each in a fresh visit, on the model
+// named in site/network.base.json. People wrote them, and a rule drew them:
+//   checks/data/questions.json (scripts/draw-questions.mjs): subjects the shop never mentions. Writes docs/score.json.
+//   checks/data/details.json (scripts/draw-details.mjs): details of subjects it does publish. Writes docs/score-details.json.
+// Needs GEMINI_API_KEY.
 // Next to it, the simpler rule: trust the model's own "I do not know".
 import { readFile, writeFile } from "node:fs/promises";
 import { startChrome } from "./chrome.mjs";
@@ -17,7 +19,7 @@ const { server } = await import("./dev.mjs");
 await new Promise((r) => server.listen(0, "127.0.0.1", r));
 const origin = `http://127.0.0.1:${server.address().port}/`;
 const model = (await json("site/network.base.json")).llm_config.model_name;
-const questions = await json("checks/data/questions.json");
+const SETS = [["checks/data/questions.json", "docs/score.json"], ["checks/data/details.json", "docs/score-details.json"]];
 const chrome = await startChrome();
 
 async function ask(row) {
@@ -27,7 +29,7 @@ async function ask(row) {
     window.__engine.trace.addEventListener("event", (e) => {
       const ev = e.detail;
       if (ev.kind === "agent_result" && typeof ev.text === "string") answer = ev.text;
-      if (ev.kind === "run" && ev.phase === "end") setTimeout(() => resolve({ answer, error: ev.error || "", card: document.querySelector(".never-heard-card")?.innerText || "", miss: window.__neverHeard.state.misses[0] || null }), 1000);
+      if (ev.kind === "run" && ev.phase === "end") setTimeout(() => resolve({ answer, error: ev.error || "", card: document.querySelector(".never-heard-card")?.innerText || "", miss: window.__neverHeard.state.misses[0] || null, topics: window.__neverHeard.state.misses.map((m) => m.topic) }), 1000);
     });
     const input = document.querySelector("#ns-input");
     input.value = ${JSON.stringify(row.q)};
@@ -37,22 +39,26 @@ async function ask(row) {
   await page.close();
   if (!seen.answer || seen.error) throw new Error(`"${row.q}": ${seen.error || "empty reply"}`);
   if (!!seen.miss !== /Topic:/.test(seen.card)) throw new Error(`"${row.q}": the card and the check disagree`);
-  return { q: row.q, answerable: row.answerable, subject: row.subject, answer: seen.answer.trim(), miss: seen.miss?.kind || null, topic: seen.miss?.topic || null, admitted: admits(seen.answer) };
+  return { q: row.q, answerable: row.answerable, subject: row.subject, answer: seen.answer.trim(), miss: seen.miss?.kind || null, topic: seen.miss?.topic || null, topics: seen.topics, admitted: admits(seen.answer) };
 }
 
-const records = new Array(questions.length);
+const sets = await Promise.all(SETS.map(([path]) => json(path)));
+const jobs = sets.flat(), done = new Array(jobs.length);
 let next = 0, failed = "";
-const worker = async () => { while (next < questions.length && !failed) { const i = next++; try { records[i] = await ask(questions[i]); } catch (error) { failed ||= error.message; } } };
-await Promise.all([worker(), worker(), worker(), worker()]);
+const worker = async () => { while (next < jobs.length && !failed) { const i = next++; try { done[i] = await ask(jobs[i]); } catch (error) { failed ||= error.message; } } };
+await Promise.all([1, 2, 3, 4, 5].map(worker));
 await chrome.close(); server.close();
 if (failed) { console.error(`Stopped, nothing written. ${failed}`); process.exit(1); }
 
-await writeFile(at("docs/score.json"), JSON.stringify({ model, date: new Date().toISOString().slice(0, 10), questions: "checks/data/questions.json", records }, null, 2) + "\n");
-for (const r of records) console.log(`${r.answerable ? "answered    " : "not answered"}  ${(r.miss ? `MISS ${r.topic}` : "no miss").padEnd(20)} ${r.q}\n              ${r.answer.replace(/\s+/g, " ")}`);
-const gaps = records.filter((r) => !r.answerable), known = records.filter((r) => r.answerable);
 const count = (list, test) => list.filter(test).length;
-const caught = count(gaps, (r) => r.miss);
-console.log(`\n${model}, ${records.length} questions people asked about restaurants, one sample shop. A small test.`);
-console.log(`Never Heard:                       caught ${caught} of ${gaps.length} gaps, ${count(known, (r) => r.miss)} false alarms in ${known.length}`);
-console.log(`Trust the model's "I do not know": caught ${count(gaps, (r) => r.admitted)} of ${gaps.length} gaps, ${count(known, (r) => r.admitted)} false alarms in ${known.length}`);
-console.log(`The owner learns of 0 of ${gaps.length} gaps without it, and of ${caught} with it when the visitor says yes. ${count(gaps, (r) => r.miss && r.topic !== "other")} of them under a listed topic, ${count(gaps, (r) => r.topic === "other")} as "other".`);
+for (const [n, [path, out]] of SETS.entries()) {
+  const from = sets.slice(0, n).flat().length, records = done.slice(from, from + sets[n].length);
+  await writeFile(at(out), JSON.stringify({ model, date: new Date().toISOString().slice(0, 10), questions: path, records }, null, 2) + "\n");
+  console.log(`\n${path}`);
+  for (const r of records) console.log(`${r.answerable ? "answered    " : "not answered"}  ${(r.miss ? `MISS ${r.topics.join(", ")}` : "no miss").padEnd(26)} ${r.q}\n              ${r.answer.replace(/\s+/g, " ")}`);
+  const gaps = records.filter((r) => !r.answerable), known = records.filter((r) => r.answerable);
+  console.log(`${model}, ${records.length} questions people asked, one sample shop. A small test.`);
+  console.log(`Never Heard:                       caught ${count(gaps, (r) => r.miss)} of ${gaps.length} gaps, ${count(known, (r) => r.miss)} false alarms in ${known.length}`);
+  console.log(`Trust the model's "I do not know": caught ${count(gaps, (r) => r.admitted)} of ${gaps.length} gaps, ${count(known, (r) => r.admitted)} false alarms in ${known.length}`);
+  console.log(`Named for the owner: ${count(gaps, (r) => r.miss && r.topic !== "other")} under a listed topic, ${count(gaps, (r) => r.topic === "other")} as "other". Without it the owner learns of 0.`);
+}

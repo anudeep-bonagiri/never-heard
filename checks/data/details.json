@@ -1,0 +1,122 @@
+[
+  {
+    "q": "Are they still delivering?",
+    "answerable": true,
+    "subject": "delivery",
+    "source": "Taskmaster-1, dlg-6476bfd6-1a9c-4aa4-a3ef-fc7a111092b5 turn 0"
+  },
+  {
+    "q": "Are your pizzas gluten-free?",
+    "answerable": true,
+    "subject": "gluten-free",
+    "source": "Taskmaster-1, dlg-86125b3b-1c45-46d9-9c5e-34efb61db972 turn 0"
+  },
+  {
+    "q": "How late are they open?",
+    "answerable": true,
+    "subject": "hours",
+    "source": "Taskmaster-1, dlg-62b75a6f-4188-4b49-b2ef-74ff01656ee8 turn 2"
+  },
+  {
+    "q": "What are the prices?",
+    "answerable": true,
+    "subject": "price",
+    "source": "Taskmaster-1, dlg-9593537f-b74f-4c3c-9401-bd10cd9762e2 turn 10"
+  },
+  {
+    "q": "How big is the extra large?",
+    "answerable": true,
+    "subject": "size",
+    "source": "Taskmaster-1, dlg-4d43961d-27e3-4f94-993d-5e1f5745e62c turn 6"
+  },
+  {
+    "q": "Is there a vegetarian specialty pizza option available?",
+    "answerable": true,
+    "subject": "vegetarian",
+    "source": "Taskmaster-1, dlg-01330328-e2ba-4641-892a-57186fa1a7bc turn 10"
+  },
+  {
+    "q": "Do they do delivery?",
+    "answerable": true,
+    "subject": "delivery",
+    "source": "Taskmaster-1, dlg-4aa6ec8a-3b12-44fe-a997-3cb2f04568b4 turn 4"
+  },
+  {
+    "q": "Do you have gluten free options?",
+    "answerable": true,
+    "subject": "gluten-free",
+    "source": "Taskmaster-1, dlg-81a5bb9e-f62c-461b-a55a-3cf6890f30b2 turn 0"
+  },
+  {
+    "q": "Are they open on Monday evenings?",
+    "answerable": true,
+    "subject": "hours",
+    "source": "Taskmaster-1, dlg-a948c4e6-0c50-4690-bf8a-378cee63754c turn 2"
+  },
+  {
+    "q": "How big is a large?",
+    "answerable": true,
+    "subject": "size",
+    "source": "Taskmaster-1, dlg-e1b9e929-f579-4e76-9d8a-d989f53a596e turn 4"
+  },
+  {
+    "q": "Is the thin crust the same price?",
+    "answerable": false,
+    "subject": "crust",
+    "source": "Taskmaster-1, dlg-7e165a9e-db8b-48fa-a267-c18fcf35aedd turn 8"
+  },
+  {
+    "q": "Do you have any pizza specials?",
+    "answerable": false,
+    "subject": "deals",
+    "source": "Taskmaster-1, dlg-a3486798-f62a-494d-9146-216a8d6760cf turn 0"
+  },
+  {
+    "q": "How about cinnamon bread sticks?",
+    "answerable": false,
+    "subject": "dessert",
+    "source": "Taskmaster-1, dlg-e47a7f7d-2092-4ac7-aabc-d45d033197a0 turn 10"
+  },
+  {
+    "q": "what kinds of soda do they have?",
+    "answerable": false,
+    "subject": "drinks",
+    "source": "Taskmaster-1, dlg-d51a4552-1822-4c91-a430-c06d7b1eae7b turn 8"
+  },
+  {
+    "q": "Can I please get extra cheese?",
+    "answerable": false,
+    "subject": "extra toppings",
+    "source": "Taskmaster-1, dlg-d63a6656-ae1d-4b76-985f-32cc1421bbec turn 19"
+  },
+  {
+    "q": "Can I do a half-and-half for no extra charge?",
+    "answerable": false,
+    "subject": "half and half",
+    "source": "Taskmaster-1, dlg-74f26853-59f7-4024-af4a-4d6fa97da008 turn 12"
+  },
+  {
+    "q": "Do they take credit cards online or do I have to pay in person?",
+    "answerable": false,
+    "subject": "payment",
+    "source": "Taskmaster-1, dlg-420e8941-1ec8-439d-8572-4e2b3f153e8c turn 20"
+  },
+  {
+    "q": "How many slices does the large have?",
+    "answerable": false,
+    "subject": "slices",
+    "source": "Taskmaster-1, dlg-4fe6eb48-9a4f-4b44-96db-02b083881a78 turn 4"
+  },
+  {
+    "q": "How long until my order is ready?",
+    "answerable": false,
+    "subject": "waiting time",
+    "source": "Taskmaster-1, dlg-00588c65-f23c-4efb-b9b5-6e28ae47524d turn 18"
+  },
+  {
+    "q": "How much is an order of wings?",
+    "answerable": false,
+    "subject": "wings",
+    "source": "Taskmaster-1, dlg-c3b5ddf7-5c92-41a7-a088-a0a5f604b74b turn 16"
+  }
+]
