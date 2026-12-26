@@ -35,5 +35,17 @@ export async function allRows() {
   return memory.map((row) => ({ ...row }));
 }
 
+/**
+ * Count one paid model call against today's limit, shared by every copy of the function.
+ * true: go on. false: today's limit is reached. null: storage is not there or did not
+ * answer in 2 seconds, and the caller falls back to its own count.
+ */
+export async function countCall(cap) {
+  if (storeName() !== "supabase") return null;
+  try {
+    return (await supabase("rpc/never_heard_call", { method: "POST", body: JSON.stringify({ cap }), signal: AbortSignal.timeout(2000) })) === true;
+  } catch { return null; }
+}
+
 /** For tests only. */
 export function clearMemory() { memory.length = 0; }

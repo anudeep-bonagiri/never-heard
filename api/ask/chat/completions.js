@@ -4,10 +4,13 @@
 // address, and streams the reply back. It keeps and logs no request or reply.
 //
 // The address is public, so it has limits: only this site's own agents, one model, short
-// replies, small requests, a limit per visitor and a limit per day. The counters live in
-// one function instance's memory. The hard stop is the spending limit on the key itself.
+// replies, small requests, a limit per visitor and a limit per day. The day's count is one
+// row in Supabase, shared by every copy of this function. The visitor's count, and the
+// day's count when Supabase does not answer, live in one copy's memory. The hard stop is
+// the spending limit on the key itself.
 import { readFile } from "node:fs/promises";
 import { allow, readJson } from "../../_http.js";
+import { countCall } from "../../_store.js";
 
 const UPSTREAM = "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions";
 const NETWORK = new URL("../../../site/network.base.json", import.meta.url);
@@ -15,6 +18,7 @@ const MAX_BODY = 60_000;
 const MAX_REPLY_TOKENS = 400;
 const perVisitor = () => Number(process.env.ASK_PER_VISITOR || 40);
 const perDay = () => Number(process.env.ASK_PER_DAY || 2000);
+const USED_UP = "Today's free questions are used up. Add your own key in AI model settings to go on.";
 let today = "", count = 0;
 
 // The runtime shows a plain-text refusal to the visitor word for word.
@@ -43,13 +47,14 @@ export default async function handler(req, res) {
   if (!allow(req, "ask", perVisitor(), 15_000)) return refuse(res, 429, "That was a lot of questions. Wait a minute, or add your own key in AI model settings.");
   const day = new Date().toISOString().slice(0, 10);
   if (day !== today) { today = day; count = 0; }
-  if (count >= perDay()) return refuse(res, 429, "Today's free questions are used up. Add your own key in AI model settings to go on.");
+  if (count >= perDay()) return refuse(res, 429, USED_UP);
   let body;
   try { body = await readJson(req, MAX_BODY); } catch { return refuse(res, 400, "The request is not JSON, or it is too long."); }
   if (JSON.stringify(body).length > MAX_BODY) return refuse(res, 413, "The request is too long.");
   const send = upstreamBody(body, JSON.parse(await readFile(NETWORK, "utf8")));
   if (!send) return refuse(res, 403, "This address only answers for this site's own assistant.");
   count += 1;
+  if ((await countCall(perDay())) === false) return refuse(res, 429, USED_UP);
 
   const stop = new AbortController();
   res.on?.("close", () => stop.abort());

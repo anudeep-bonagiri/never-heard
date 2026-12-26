@@ -20,7 +20,7 @@ On the open agentic web the agent runs in the visitor's browser, so the owner se
 ## What a stranger cannot do
 
 - Add a shared answer. `/api/answer` needs the `OWNER_TOKEN` header. With no token set on the server, it refuses everyone. On the demo page, an answer typed without the token stays in that tab's memory. It is not sent, and this tab's agent is the only one that gets it.
-- Spend the site's key freely. `/api/ask` answers only requests that start with this site's own agent instructions, picks the model itself, caps a reply at 400 tokens and a request at 60 KB, and allows 40 model calls per address, then one every 15 seconds, and 2,000 a day per function instance. It keeps and logs no request or reply. Someone can copy the instructions, so the hard stop is the spending limit on the key.
+- Spend the site's key freely. `/api/ask` answers only requests that start with this site's own agent instructions, picks the model itself, caps a reply at 400 tokens and a request at 60 KB, and allows 40 model calls per address, then one every 15 seconds, and 2,000 a day in all. The day's count is one row in Supabase, shared by every copy of the function. If Supabase does not answer, each copy counts for itself. It keeps and logs no request or reply. Someone can copy the instructions, so the hard stop is the spending limit on the key.
 - Flood the report address. One address gets 10 posts at once, then one every 6 seconds, then a 429. The counter lives in one function instance's memory, so it slows a flood. It is not a shared counter.
 - Put their own words in the ledger or the owner's list. The function stores a topic only if it is a name in `TOPICS`. Anything else is stored as "other". A topic is stored once per post.
 
@@ -56,7 +56,7 @@ The two tie because the shop's instructions tell the model to say exactly "I do 
 
 ## Storage
 
-Rows live in one Supabase table (`supabase/schema.sql`). Only the site's function can write to it: the public key is refused by row-level security. `npm run dev` keeps rows in memory instead, so a test never writes to the public ledger. `STORE=supabase npm run dev` uses the table.
+Rows live in one Supabase table, `never_heard_rows` (`supabase/schema.sql`). A second table, `never_heard_calls`, holds a date and how many model calls the site paid for that day. Only the site's functions can write to them: the public key is refused by row-level security. `npm run dev` keeps rows in memory instead, so a test never writes to the public ledger. `STORE=supabase npm run dev` uses the table.
 
 ## Run it
 
@@ -88,7 +88,7 @@ attach(booted, { endpoint: "/api/report", facts: () => JSON.stringify(yourFacts(
 
 ## Credits
 
-`site/runtime/` is the reference browser runtime from https://github.com/cognizant-ai-labs/agentic-web, unchanged, under its Apache 2.0 licence. The sample shop facts come from that repo's Little Oven Pizza example. It is not a real business.
+`site/runtime/` is the reference browser runtime from https://github.com/cognizant-ai-labs/agentic-web, under its Apache 2.0 licence. The code is unchanged. One email address was taken out of a licence comment. The sample shop facts come from that repo's Little Oven Pizza example. It is not a real business.
 
 ## Licence
 

@@ -50,3 +50,23 @@ test("a model that fails gives one plain line and no detail", () => withModel(()
   const seen = await call(good);
   assert.equal(seen.status, 502); assert.match(seen.text, /did not reply/); assert.ok(!seen.text.includes("secret"));
 }));
+
+test("the day's limit is one shared count, and a storage that is down does not stop the page", async () => {
+  const real = globalThis.fetch; let left = 2, models = 0, storage = "up";
+  Object.assign(process.env, { GEMINI_API_KEY: "test-key", SUPABASE_URL: "https://db.example", SUPABASE_SERVICE_ROLE_KEY: "test-role" }); clearLimits();
+  globalThis.fetch = async (url) => {
+    if (String(url).startsWith("https://db.example")) {
+      assert.match(String(url), /rpc\/never_heard_call$/);
+      if (storage === "down") throw new Error("no route");
+      return Response.json(left-- > 0 ? true : null);
+    }
+    models += 1; return new Response("data: [DONE]\n\n");
+  };
+  try {
+    const codes = []; for (let i = 0; i < 3; i++) codes.push((await call(good)).status);
+    assert.deepEqual(codes, [200, 200, 429]); assert.equal(models, 2);
+    storage = "down"; assert.equal((await call(good)).status, 200); assert.equal(models, 3);
+  } finally {
+    globalThis.fetch = real; for (const k of ["GEMINI_API_KEY", "SUPABASE_URL", "SUPABASE_SERVICE_ROLE_KEY"]) delete process.env[k]; clearLimits();
+  }
+});
