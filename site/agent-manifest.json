@@ -27,7 +27,7 @@
     "deny_origins": [],
     "note": "Local agents and page-local actions only."
   },
-  "theme": { "primary": "#a63220" },
+  "theme": { "primary": "#2A1C12" },
   "deployment": {
     "mode": "static",
     "self_contained_runtime": true,
