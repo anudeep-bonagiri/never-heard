@@ -1,5 +1,5 @@
-// never-heard.js: one file a conforming agent site adds so its owner learns what the
-// agent could not answer. Page code spots the miss. No model call, no transcript.
+// never-heard.js: one file a conforming agent site adds to its page so its owner learns what
+// the agent could not answer. The server side is one small route (api/report.js) and a table. Page code spots the miss. No model call, no transcript.
 //
 //   import { attach } from "./never-heard.js";
 //   const booted = await boot("#agent-app", {...});   // the reference runtime
@@ -14,7 +14,7 @@ const STOP = new Set(("a an the and or but if then so of to in on at by for from
   "get got give take make made need needs want wants like know tell say ask show find see look use offer offers sell sells option options thing things " +
   "available possible way kind type sort one two shop store site place time today tomorrow now ever still let lets am pm ok okay").split(" "));
 
-const ADMITS = /\b(i (do not|don't|dont) know|i (am|'m) not sure|i (do not|don't) have (that|this|any|the|enough) (information|info|details|data)|(no|not any) information (on|about)|i (cannot|can't|could not|couldn't) (find|answer|tell|say|confirm)|unable to (find|answer|confirm)|(do|does) not (mention|cover|include|say|list)|(don't|doesn't) (mention|cover|include|say|list)|not (mentioned|listed|covered|something i (know|have)))/i;
+const ADMITS = /\b(i (do not|don't|dont) know|i (am|'m) not sure|i (do not|don't) have (that|this|any|the|enough) (information|info|details|data)|(no|not any) information (on|about)|i (cannot|can't|could not|couldn't) (find|answer|tell|say|confirm)|unable to (find|answer|confirm)|(do|does) not (mention|cover|say|list|specify|state|name)|(don't|doesn't) (mention|cover|say|list|specify|state|name)|(is|are|was|were|has|have)(n't| not) (been )?(specified|stated|mentioned|listed|covered|provided|published|given)|not (mentioned|listed|covered|specified|something i (know|have)))/i;
 
 /** True when the answer says it did not know. A curly apostrophe counts as a straight one. */
 export function admits(answer) {
@@ -72,7 +72,8 @@ export function keyTerms(question, corpus) {
   const seen = new Set();
   const hidden = privateWords(question, corpus);
   for (const raw of rawWords(question)) {
-    if (raw.length < 3 || hidden.has(raw)) continue;
+    // "Christmas" has a capital letter and is not a name.
+    if (raw.length < 3 || (hidden.has(raw) && TOPIC_OF.get(stem(raw)) !== "holiday hours")) continue;
     if (raw.split("-").every((part) => STOP.has(part))) continue;
     seen.add(stem(raw));
   }
@@ -115,22 +116,30 @@ export const TOPICS = {
   vegan: "vegan plant-based",
   vegetarian: "vegetarian veggie",
   allergens: "allergen allergy allergic nut peanut dairy lactose",
+  ingredients: "ingredient dough homemade pork beef chicken",
   halal: "halal",
   kosher: "kosher",
   delivery: "delivery deliver shipping ship courier",
+  "delivery area": "radius mile postcode",
+  "waiting time": "wait minute",
+  "minimum order": "minimum",
+  "online ordering": "online app",
+  "custom orders": "custom customise customize topping",
   pickup: "pickup pick-up collect collection takeaway takeout",
-  hours: "hours open opening close closing holiday",
+  hours: "hours open opening close closing",
+  "holiday hours": "holiday christmas xmas easter thanksgiving",
   location: "address location direction map",
   contact: "contact phone telephone email",
   prices: "price cost fee charge cheap expensive",
-  payment: "payment pay cash card contactless invoice",
+  payment: "payment cash card contactless invoice",
   refunds: "refund return exchange",
   booking: "booking book reserve reservation appointment table",
   seating: "seating seat outdoor patio terrace",
   accessibility: "accessibility accessible wheelchair ramp step-free",
   toilets: "toilet restroom bathroom",
   children: "children child kid baby highchair",
-  menu: "menu dish special ingredient",
+  menu: "menu dish special",
+  portions: "portion slice",
   drinks: "drink beer wine alcohol coffee",
   discounts: "discount coupon deal student",
   jobs: "job hiring vacancy career",
@@ -158,41 +167,81 @@ export function topicOf(list) {
   return null;
 }
 
-// Whether the site publishes anything under a listed topic: "takeaway" is not in the text,
-// but "pickup" is.
+/**
+ * Details that take more than one word to see. A site can publish "Delivery is free" and
+ * still say nothing about how long it takes. Only the topic's name ever leaves the page.
+ */
+const PHRASES = [
+  ["waiting time", /\bhow (?:long|fast|quick|quickly|soon)\b.*\b(?:deliver\w*|orders?|food|ready|arrive|wait|take)\b/],
+  ["delivery area", /\bdeliver(?:y|ies|ing)? (?:out )?to (?!(?:me|us|you|homes?|customers|the door|my (?:house|home|place|door))\b)|\bhow far\b.*\bdeliver|\bdeliver\w*\b.*\b(?:area|zone|distance|zip)\b/],
+  ["holiday hours", /\bnew year(?:'?s)?\b/],
+  ["online ordering", /\border\w*\b.*\b(?:website|internet)\b/],
+  ["custom orders", /\bhalf (?:and|&|n) half\b|\bextra (?:cheese|sauce)\b|\b(?:make|build|create|design) (?:my|your|our) own\b/],
+  ["discounts", /\bhappy hours?\b/],
+  ["payment", /\bpay (?:by|with|using|in)\b|\b(?:apple|google) ?pay\b/],
+];
+
+// An allergen the site does not name is a gap, whatever else it says about allergens and
+// however sure the answer sounds. This is the one miss that can hurt somebody. Gluten has a
+// topic of its own.
+const ALLERGEN = /\b(?:nuts?|peanuts?|almonds?|walnuts?|cashews?|pistachios?|hazelnuts?|pecans?|sesame|eggs?|soya?|shellfish|shrimps?|prawns?|crab|lobster|mussels?|fish|mustard|celery|lupin|sul(?:ph|f)ites?|wheat|milk)\b/g;
+const ALLERGY_CUE = /\b(?:allerg\w*|intoleran\w*|safe\w*|contain\w*|traces?|react\w*|free|in (?:it|them|the|any|your))\b/;
+
+// Whether the site publishes anything under a listed topic: one of its words, or its whole
+// name. "takeaway" is not in the text, but "pickup" is.
 function published(topic, corpus) {
-  return [...topic.split(" "), ...TOPICS[topic].split(" ")].some((word) => covered(stem(word), corpus));
+  return TOPICS[topic].split(" ").some((word) => covered(stem(word), corpus)) || topic.split(" ").every((word) => covered(stem(word), corpus));
+}
+
+/** The listed topics a question asks about and the site says nothing about, in the order found. */
+function unpublished(question, missing, corpus) {
+  const text = String(question).toLowerCase().replace(/[\u2018\u2019\u02BC]/g, "'");
+  const found = new Set();
+  if (ALLERGY_CUE.test(text) && (text.match(ALLERGEN) || []).some((word) => !covered(stem(word), corpus))) found.add("allergens");
+  for (const [topic, asks] of PHRASES) if (asks.test(text) && !published(topic, corpus)) found.add(topic);
+  for (const term of missing) { const topic = topicOf([term]); if (topic && !published(topic, corpus)) found.add(topic); }
+  return [...found];
 }
 
 /**
  * True when the answer stands on the site's own words although the question used others:
- * "When do you shut?" "We close at 9 pm." More than half of the answer's words are
- * published, and the question names no listed topic the site says nothing about.
+ * "When do you shut?" "We close at 9 pm." More than half of the answer's words are published.
  */
-function backed(answer, missing, corpus) {
-  if (missing.some((term) => { const topic = topicOf([term]); return topic && !published(topic, corpus); })) return false;
+function backed(answer, corpus) {
   const words = [...new Set(rawWords(answer).filter((raw) => (raw.length > 2 || /\d/.test(raw)) && !raw.split("-").every((part) => STOP.has(part))).map(stem))];
   return words.filter((word) => covered(word, corpus)).length * 2 > words.length;
 }
 
 /**
- * Decide whether one answer is a miss.
- * no_answer: the agent said it did not know.
- * not_in_site: the agent answered, but half or more of the question's subject words appear
- * nowhere in the site's published text, and the answer's own words do not either, so
- * nothing stands behind the answer.
+ * Decide what one answer missed. Three rules, in this order:
+ * 1. The agent said it did not know: no_answer.
+ * 2. It answered, and the question asks about a listed topic, a detail or an allergen the
+ *    site says nothing about: not_in_site, however good the answer sounds.
+ * 3. It answered, half or more of the question's subject words appear nowhere in the site's
+ *    published text, and the answer's own words do not either: not_in_site.
  * An empty answer is a failed run, not a miss.
- * Returns null, or {kind, topic}. The topic is a name from TOPICS, or "other".
+ * Returns a list of {kind, topic}, one per topic. A topic is a name from TOPICS, or "other".
  */
-export function detectMiss({ question, answer, corpus }) {
-  if (!String(answer ?? "").trim()) return null;
+export function detectMisses({ question, answer, corpus }) {
+  if (!String(answer ?? "").trim()) return [];
   const keys = keyTerms(question, corpus);
-  // The agent said it did not know, and every subject word was private: count it, name nothing.
-  if (!keys.length) return privateWords(question, corpus).size && admits(answer) ? { kind: "no_answer", topic: OTHER } : null;
   const missing = keys.filter((term) => !covered(term, corpus));
-  if (admits(answer)) return { kind: "no_answer", topic: topicOf(missing) || topicOf(keys) || OTHER };
-  if (missing.length * 2 >= keys.length && !backed(answer, missing, corpus)) return { kind: "not_in_site", topic: topicOf(missing) || OTHER };
-  return null;
+  const gaps = unpublished(question, missing, corpus);
+  const all = (kind, topics) => topics.map((topic) => ({ kind, topic }));
+  if (admits(answer)) {
+    if (gaps.length) return all("no_answer", gaps);
+    // Every subject word was private: count it, name nothing. No subject at all: not a miss.
+    if (!keys.length) return privateWords(question, corpus).size ? all("no_answer", [OTHER]) : [];
+    return all("no_answer", [topicOf(missing) || topicOf(keys) || OTHER]);
+  }
+  if (gaps.length) return all("not_in_site", gaps);
+  if (keys.length && missing.length * 2 >= keys.length && !backed(answer, corpus)) return all("not_in_site", [topicOf(missing) || OTHER]);
+  return [];
+}
+
+/** The first miss, or null. */
+export function detectMiss(input) {
+  return detectMisses(input)[0] || null;
 }
 
 export const KIND_TEXT = { no_answer: "No answer found.", not_in_site: "Not in the site's published facts." };
@@ -209,6 +258,13 @@ export function parseLine(line) {
   const hit = /^Topic: ([a-z][a-z-]*(?: [a-z][a-z-]*){0,2})\. (No answer found\.|Not in the site's published facts\.)$/.exec(String(line));
   if (!hit || hit[1].length > 40) return null;
   return { topic: listed(hit[1]) ? hit[1] : OTHER, kind: hit[2] === KIND_TEXT.no_answer ? "no_answer" : "not_in_site" };
+}
+
+/** The owner's lines that count today: the newest one per topic. A removed one has no line. */
+export function currentAnswers(rows) {
+  const last = new Map();
+  for (const row of rows) if (row.kind === "answer") { last.delete(row.topic); if (row.line) last.set(row.topic, row); }
+  return [...last.values()];
 }
 
 /** ISO week, such as 2026-W52. */
@@ -231,6 +287,9 @@ export function publishedText(networkText) {
   } catch { return networkText; }
 }
 
+// The most lines one report can carry. The card, the action and the server hold to it.
+export const MAX_LINES = 8;
+
 /**
  * Wire Never Heard to a booted reference runtime.
  * booted: what the runtime's boot() returned ({engine, trace, actions}).
@@ -252,7 +311,7 @@ export function attach(booted, options = {}) {
     effect: "irreversible",
     inputSchema: {
       type: "object", additionalProperties: false, required: ["lines"],
-      properties: { lines: { type: "array", minItems: 1, maxItems: 8, items: { type: "string", maxLength: 90 },
+      properties: { lines: { type: "array", minItems: 1, maxItems: MAX_LINES, items: { type: "string", maxLength: 90 },
         description: `One line per missing subject, each exactly in the form "Topic: parking. ${KIND_TEXT.no_answer}" with a topic from this list: ${Object.keys(TOPICS).join(", ")}, other.` } },
     },
     execute: async (args) => {
@@ -277,13 +336,13 @@ export function attach(booted, options = {}) {
 
   async function check(question, answer) {
     state.corpus = state.corpus || await corpus();
-    const miss = detectMiss({ question, answer, corpus: state.corpus });
-    if (!miss) return null;
-    // One line per topic per visit, however often it is asked and whichever kind came first.
-    if (state.asked) return miss;
-    if (!state.misses.some((m) => m.topic === miss.topic)) state.misses.push(miss);
+    const misses = detectMisses({ question, answer, corpus: state.corpus });
+    if (!misses.length) return null;
+    // One line per topic, however often it is asked and whichever kind came first.
+    if (state.asked) return misses[0];
+    for (const miss of misses) if (state.misses.length < MAX_LINES && !state.misses.some((m) => m.topic === miss.topic)) state.misses.push(miss);
     showCard();
-    return miss;
+    return misses[0];
   }
 
   // The runtime's trace gives page code each question and each answer. Nothing is kept
@@ -313,12 +372,12 @@ export function attach(booted, options = {}) {
     if (box.top < 0 || box.bottom > innerHeight) card.scrollIntoView({ block: box.height > innerHeight ? "start" : "nearest" });
   }
 
-  function renderLines() {
+  function renderLines(problem = "") {
     card.replaceChildren();
     const title = document.createElement("h3");
     title.textContent = "The assistant could not help with this. Tell the owner?";
     const where = document.createElement("p");
-    where.textContent = `Only the lines below go to ${endpoint.origin}${endpoint.pathname}. Your question already went to the AI model that answered it. The full question and reply are not sent to the owner. You will be asked once per visit.`;
+    where.textContent = `Only the lines below go to ${endpoint.origin}${endpoint.pathname}. Your question already went to the AI model that answered it. The full question and reply are not sent to the owner. Say yes or no, and this page will not ask again until you reload it.`;
     const list = document.createElement("ul");
     for (const miss of state.misses) {
       const item = document.createElement("li");
@@ -344,7 +403,10 @@ export function attach(booted, options = {}) {
     no.type = "button";
     no.textContent = "No, send nothing";
     no.addEventListener("click", () => finish("Nothing was sent."));
-    card.append(title, where, list, yes, no);
+    const note = document.createElement("p");
+    note.setAttribute("role", "status");
+    note.textContent = problem;
+    card.append(title, where, list, yes, no, ...(problem ? [note] : []));
   }
 
   function finish(message) {
@@ -358,21 +420,19 @@ export function attach(booted, options = {}) {
 
   async function send() {
     const lines = state.misses.map(lineFor);
+    let receipts = null, problem = "";
     try {
       // The runtime validates the lines and shows its own confirmation with the
       // destination and the exact payload. A "no" there returns null and sends nothing.
       const plan = engine.actions.prepare({ kind: "action", action: ref, arguments: { lines } });
-      const receipts = await engine.actions.execute(plan, engine.onActionConfirm, crypto.randomUUID());
-      if (!receipts) { finish("Nothing was sent."); return; }
-      const result = receipts[0]?.result;
-      if (receipts[0]?.status === "succeeded" && result?.ok) {
-        finish(`Sent ${result.stored} line${result.stored === 1 ? "" : "s"}. Thank you.`);
-      } else {
-        finish(`Not sent. ${result?.reason || receipts[0]?.error || "The site did not accept the lines."}`);
-      }
-    } catch (error) {
-      finish(`Not sent. ${error.message}`);
-    }
+      receipts = await engine.actions.execute(plan, engine.onActionConfirm, crypto.randomUUID());
+      const result = receipts?.[0]?.result;
+      if (receipts?.[0]?.status === "succeeded" && result?.ok) { finish(`Sent ${result.stored} line${result.stored === 1 ? "" : "s"}. Thank you.`); return; }
+      if (receipts) problem = result?.reason || receipts[0]?.error || "The site did not accept the lines.";
+    } catch (error) { problem = error.message; }
+    // Cancelled there, or it failed: the lines stay on the card, to change, try again or drop.
+    renderLines(problem ? `Not sent. ${problem} Your lines are still here.` : "Nothing was sent. Your lines are still here.");
+    window.dispatchEvent(new CustomEvent("never-heard:back"));
   }
 
   return { ref, check, state };

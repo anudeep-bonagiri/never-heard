@@ -34,7 +34,7 @@ function jars() {
     ...f.pizzas.map((p) => ({ key: `pizza:${p.name}`, label: p.name, kind: "pizza", text: `${p.price}. ${cap(p.ingredients)}. ${cap(p.diet)}. Allergens: ${p.allergens}.` })),
     { key: "size", label: "Size", text: `${f.size}.` },
     { key: "kitchen", label: "Kitchen", text: `${f.kitchen}.` },
-    ...f.ownerAdded.map((row, n) => ({ key: `owner:${n}:${row.topic}:${row.line}`, label: row.topic, text: row.line, owner: true, kind: "owner", topic: row.topic })),
+    ...f.ownerAdded.map((row) => ({ key: `owner:${row.topic}:${row.line}`, label: row.topic, text: row.line, owner: true, kind: "owner", topic: row.topic })),
   ];
 }
 
@@ -161,6 +161,14 @@ export function initShelf({ scene, shelf, slip, mount, tag, spare, says, askButt
     render();
   });
 
+  // Cancelled in the runtime's dialog, or it failed. The lines are still on the card.
+  window.addEventListener("never-heard:back", () => {
+    pending = false;
+    resetTag();
+    say("Nothing was sent. The lines are still on the card.", "gap");
+    render();
+  });
+
   // The tag. A press sends it to the spot. A drag carries it there by hand.
   const yes = () => mount.querySelector(".never-heard-yes");
   const spot = () => shelf.querySelector(".spot:not(.tagged)");
@@ -181,7 +189,7 @@ export function initShelf({ scene, shelf, slip, mount, tag, spare, says, askButt
     if (state() === "pending") return;
     if (!gaps.length || !yes()) {
       const done = sent.size + filledHere.size > 0;
-      say(done ? "Tagged already. One ask per visit." : "No gap yet. Ask something first.", "");
+      say(done ? "You answered the card already. Reload the page to flag more." : "No gap yet. Ask something first.", "");
       if (!done && !still()) { askButton.classList.remove("nudge"); void askButton.offsetWidth; askButton.classList.add("nudge"); }
       return;
     }

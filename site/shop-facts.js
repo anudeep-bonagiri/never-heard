@@ -26,8 +26,17 @@ export function shopFacts() {
   return { ...structuredClone(FACTS), ownerAdded: ownerLines.map((row) => ({ ...row })) };
 }
 
-/** Every value in shopFacts() as plain text, for the miss check. Field names are left out. */
+/**
+ * The same facts as plain text, for the miss check: what a reader of the page would see. The
+ * names the code gives its fields are left out, so "line" or "name" is not a published word.
+ */
 export function factsText() {
-  const values = (value) => (value && typeof value === "object" ? Object.values(value).flatMap(values) : [String(value)]);
-  return values(shopFacts()).join("\n");
+  const f = shopFacts();
+  return [
+    `${f.name}. Address: ${f.address}. Phone number: ${f.phone}. Hours: ${f.hours} Orders: ${f.orders}`,
+    "Pizza menu:",
+    ...f.pizzas.map((p) => `${p.name}, price ${p.price}, ingredients: ${p.ingredients}. Diet: ${p.diet}. Allergens: ${p.allergens}.`),
+    `Size: ${f.size}. Kitchen: ${f.kitchen}.`,
+    ...f.ownerAdded.map((row) => `${row.topic}: ${row.line}`),
+  ].join("\n");
 }

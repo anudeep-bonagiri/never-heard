@@ -2,7 +2,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { existsSync, readFileSync } from "node:fs";
-import { corpusOf, detectMiss, keyTerms, lineFor, listed, parseLine, privateWords, publishedText, weekOf } from "../site/never-heard.js";
+import { factsText } from "../site/shop-facts.js";
+import { corpusOf, currentAnswers, detectMiss, detectMisses, keyTerms, lineFor, listed, parseLine, privateWords, publishedText, weekOf } from "../site/never-heard.js";
 
 test("key terms drop filler words and keep hyphenated words whole", () => {
   assert.deepEqual(keyTerms("Do you have gluten-free options?"), ["gluten-free"]);
@@ -80,6 +81,51 @@ test("names, numbers and addresses never reach a topic", () => {
   assert.equal(parseLine("Topic: michael okafor lives at home. No answer found."), null);
   assert.deepEqual(parseLine("Topic: owner steals cards. No answer found."), { topic: "other", kind: "no_answer" });
   assert.deepEqual(parseLine("Topic: gift cards. No answer found."), { topic: "gift cards", kind: "no_answer" });
+});
+
+// The sample shop's own facts, as the page gives them to the check.
+const FACTS = corpusOf(factsText());
+const topics = (question, answer) => detectMisses({ question, answer, corpus: FACTS }).map((miss) => miss.topic);
+
+test("an allergen the shop does not name is always a gap, however sure the answer", () => {
+  for (const question of ["Is the Margherita safe for someone with a peanut allergy?", "My son has a nut allergy, which pizza is safe for him?", "Does the Pepperoni contain egg?", "Is anything sesame free?"]) {
+    assert.deepEqual(detectMisses({ question, answer: "Yes, the Margherita is safe, its listed allergens are only wheat and milk.", corpus: FACTS }), [{ kind: "not_in_site", topic: "allergens" }], question);
+  }
+  assert.deepEqual(topics("Does the Margherita contain milk?", "Yes, it lists wheat and milk."), []);
+  const told = corpusOf(factsText(), "allergens: We use no nuts or peanuts.");
+  assert.deepEqual(detectMisses({ question: "Is the Margherita ok with a peanut allergy?", answer: "The shop uses no nuts or peanuts.", corpus: told }), [], "the owner's line fills the gap");
+});
+
+test("a detail of a published subject is a gap of its own", () => {
+  const bluff = "Yes, we are open 12 pm to 9 pm, and delivery is free.";
+  assert.deepEqual(topics("How long does delivery take?", bluff), ["waiting time"]);
+  assert.deepEqual(topics("Do you deliver to Harbour Road?", bluff), ["delivery area"]);
+  assert.deepEqual(topics("Are you open on Christmas Day?", bluff), ["holiday hours"]);
+  assert.deepEqual(topics("Are you open on New Year's Day?", bluff), ["holiday hours"]);
+  assert.deepEqual(topics("Can I order online?", "You can order for pickup or delivery, and delivery is free."), ["online ordering"]);
+  assert.deepEqual(topics("Is there a minimum order for delivery?", "I do not know."), ["minimum order"]);
+  assert.deepEqual(topics("Do they offer a happy hour?", "I do not know."), ["discounts"]);
+  const told = corpusOf(factsText(), "delivery area: All of Marrow Point.");
+  assert.deepEqual(detectMisses({ question: "Do you deliver to Harbour Road?", answer: "We deliver to all of Marrow Point.", corpus: told }), []);
+});
+
+test("questions the shop's facts answer are not flagged", () => {
+  for (const [question, answer] of [["Do you deliver to my house?", "Yes, delivery is free."], ["What is your phone number?", "It is 555-0188."], ["How much is the Pepperoni?", "It is $14.00."], ["Are you open on Mondays?", "No, we are closed on Mondays."], ["Does the Roasted Veg include cheese?", "No, it does not include cheese."], ["How big are the pizzas?", "All pizzas are 12 inches."]]) assert.deepEqual(topics(question, answer), [], question);
+});
+
+test("a question about two subjects gives a line for each", () => {
+  assert.deepEqual(topics("Do you cater weddings, and is the meat halal?", "I do not know."), ["catering", "halal"]);
+});
+
+test("more ways to say the site does not have it", () => {
+  for (const answer of ["The parking isn't specified.", "Parking isn\u2019t mentioned on the site.", "That is not stated.", "It has not been listed."]) assert.deepEqual(detectMisses({ question: "Do you have parking?", answer, corpus: FACTS }), [{ kind: "no_answer", topic: "parking" }], answer);
+});
+
+test("the owner's newest line for a topic counts, and a removed one does not", () => {
+  const row = (topic, line) => ({ kind: "answer", topic, line });
+  const lines = (rows) => currentAnswers(rows).map((r) => `${r.topic}: ${r.line}`);
+  assert.deepEqual(lines([row("parking", "Free."), row("wifi", "Yes."), { kind: "no_answer", topic: "parking", line: null }, row("parking", "There is none.")]), ["wifi: Yes.", "parking: There is none."]);
+  assert.deepEqual(lines([row("parking", "Free."), row("parking", null)]), []);
 });
 
 test("week is the ISO week", () => {
