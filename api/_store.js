@@ -28,11 +28,32 @@ export async function addRows(rows) {
   return rows;
 }
 
+const COLUMNS = "select=id,topic,kind,week,line";
+// Supabase sends at most 1,000 rows for one request, so the ledger is read in pages.
+const PAGE = 1000;
+/** The most rows the ledger address sends. A reply on Vercel can be 4.5 MB, about 50,000 rows. */
+export const LEDGER_ROWS = 20_000;
+
+/** The newest LEDGER_ROWS rows, oldest first. */
 export async function allRows() {
   const name = storeName();
   if (name === "none") throw new Error("Storage is not connected.");
-  if (name === "supabase") return supabase(`${TABLE}?select=id,topic,kind,week,line&order=id.asc`);
-  return memory.map((row) => ({ ...row }));
+  if (name === "memory") return memory.slice(-LEDGER_ROWS).map((row) => ({ ...row }));
+  const rows = [];
+  while (rows.length < LEDGER_ROWS) {
+    const page = await supabase(`${TABLE}?${COLUMNS}&order=id.desc&limit=${PAGE}&offset=${rows.length}`);
+    rows.push(...page);
+    if (page.length < PAGE) break;
+  }
+  return rows.reverse();
+}
+
+/** The owner's rows only, oldest first. Read apart, so no number of reports can push them out. */
+export async function answerRows() {
+  const name = storeName();
+  if (name === "none") throw new Error("Storage is not connected.");
+  if (name === "memory") return memory.filter((row) => row.kind === "answer").map((row) => ({ ...row }));
+  return (await supabase(`${TABLE}?${COLUMNS}&kind=eq.answer&order=id.desc&limit=${PAGE}`)).reverse();
 }
 
 /**

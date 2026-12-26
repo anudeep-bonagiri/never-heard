@@ -52,6 +52,13 @@ test("a model that fails gives one plain line and no detail", () => withModel(()
   assert.equal(seen.status, 502); assert.match(seen.text, /did not reply/); assert.ok(!seen.text.includes("secret"));
 }));
 
+test("a model that is busy for a moment is asked once more", async () => {
+  let tries = 0;
+  await withModel(() => (++tries === 1 ? new Response("busy", { status: 503 }) : new Response("data: [DONE]\n\n")), async (sent) => {
+    assert.equal((await call(good)).status, 200); assert.equal(sent.length, 2);
+  });
+});
+
 test("the day's limit is one shared count, and a storage that is down does not stop the page", async () => {
   const real = globalThis.fetch; let left = 2, models = 0, storage = "up";
   Object.assign(process.env, { GEMINI_API_KEY: "test-key", SUPABASE_URL: "https://db.example", SUPABASE_SERVICE_ROLE_KEY: "test-role" }); clearLimits();

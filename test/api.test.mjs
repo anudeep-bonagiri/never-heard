@@ -68,6 +68,47 @@ test("an owner's line reaches the published network", async () => {
   delete process.env.OWNER_TOKEN;
 });
 
+test("the owner can correct a line and take it down, and the ledger keeps each change", async () => {
+  clearMemory(); clearLimits();
+  process.env.OWNER_TOKEN = "t";
+  const owner = { "x-owner-token": "t" };
+  const told = async () => (await call(network, "GET")).body.tools[0].instructions;
+  await call(answer, "POST", { topic: "parking", line: "Free parking behind the shop." }, owner);
+  await call(answer, "POST", { topic: "parking", line: "There is no parking." }, owner);
+  assert.ok((await told()).includes("There is no parking.") && !(await told()).includes("Free parking"));
+  assert.equal((await call(answer, "POST", { topic: "parking", remove: true })).status, 401);
+  assert.equal((await call(answer, "POST", { topic: "parking", remove: true }, owner)).status, 200);
+  assert.ok(!(await told()).includes("parking."));
+  assert.deepEqual((await call(rows, "GET")).body.rows.map((r) => r.line), ["Free parking behind the shop.", "There is no parking.", null]);
+  delete process.env.OWNER_TOKEN; clearLimits();
+});
+
+test("a report costs one per line, so one address cannot fill the ledger with long reports", async () => {
+  clearMemory(); clearLimits();
+  const lines = ["parking", "dogs", "wifi", "halal", "kosher", "catering", "jobs", "toilets"].map((topic) => `Topic: ${topic}. No answer found.`);
+  assert.equal((await call(report, "POST", { lines })).status, 200);
+  assert.equal((await call(report, "POST", { lines })).status, 429);
+  assert.equal((await call(rows, "GET")).body.rows.length, 8);
+  clearLimits();
+});
+
+test("Supabase sends 1,000 rows at a time: the ledger reads every page, and the owner's lines are read apart", async () => {
+  const real = globalThis.fetch;
+  Object.assign(process.env, { SUPABASE_URL: "https://db.example", SUPABASE_SERVICE_ROLE_KEY: "test-role" });
+  const table = Array.from({ length: 2500 }, (_, n) => ({ id: n + 1, topic: "parking", kind: "no_answer", week: "2026-W52", line: null }));
+  table[0] = { id: 1, topic: "wifi", kind: "answer", week: "2026-W01", line: "Free wifi inside." };
+  globalThis.fetch = async (url) => {
+    const q = new URL(url).searchParams, from = Number(q.get("offset") || 0);
+    const kept = table.filter((row) => !q.get("kind") || row.kind === q.get("kind").slice(3)).reverse();
+    return Response.json(kept.slice(from, from + Math.min(1000, Number(q.get("limit") || 1000))));
+  };
+  try {
+    const seen = (await call(rows, "GET")).body;
+    assert.equal(seen.rows.length, 2500); assert.equal(seen.rows[0].id, 1); assert.equal(seen.newestOnly, false);
+    assert.ok((await call(network, "GET")).body.tools[0].instructions.includes("Free wifi inside."));
+  } finally { globalThis.fetch = real; delete process.env.SUPABASE_URL; delete process.env.SUPABASE_SERVICE_ROLE_KEY; }
+});
+
 test("with no token, or no OWNER_TOKEN on the server, an answer stays out of the network and the ledger", async () => {
   clearMemory();
   assert.equal((await call(answer, "POST", { topic: "parking", line: "Planted line." })).status, 403);

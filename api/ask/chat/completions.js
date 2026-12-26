@@ -60,11 +60,18 @@ export default async function handler(req, res) {
   res.on?.("close", () => stop.abort());
   const timer = setTimeout(() => stop.abort(), 25_000);
   try {
-    const reply = await fetch(UPSTREAM, {
+    const once = () => fetch(UPSTREAM, {
       method: "POST", signal: stop.signal,
       headers: { "content-type": "application/json", authorization: `Bearer ${process.env.GEMINI_API_KEY}` },
       body: JSON.stringify(send),
     });
+    let reply = await once().catch((error) => { if (stop.signal.aborted) throw error; return null; });
+    // A model that is busy for a moment gets one more try, so the visitor does not have to.
+    if (!reply || reply.status === 429 || reply.status >= 500) {
+      await reply?.body?.cancel().catch(() => {});
+      await new Promise((next) => setTimeout(next, 700));
+      reply = await once();
+    }
     if (!reply.ok || !reply.body) {
       await reply.body?.cancel().catch(() => {});
       return refuse(res, reply.status === 429 ? 429 : 502, reply.status === 429

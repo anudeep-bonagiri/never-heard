@@ -7,11 +7,12 @@ export async function readJson(req, limit = 4096) {
   return JSON.parse(text || "{}");
 }
 
-// A small bucket per caller: `burst` requests at once, then one more every `every` ms.
+// A small bucket per caller: `burst` requests at once, then one more every `every` ms. A
+// request can cost more than one: a report costs one for each line it stores.
 // It lives in this function instance's memory, so it slows a flood from one address. It
 // is not a shared counter across instances.
 const buckets = new Map();
-export function allow(req, name, burst = 10, every = 6000) {
+export function allow(req, name, burst = 10, every = 6000, cost = 1) {
   // Vercel sets x-forwarded-for itself. Anywhere else the header is the caller's word, so use the socket.
   const who = (process.env.VERCEL && String(req.headers?.["x-forwarded-for"] || "").split(",")[0].trim()) || req.socket?.remoteAddress || "unknown";
   const key = `${name} ${who}`, now = Date.now();
@@ -20,8 +21,8 @@ export function allow(req, name, burst = 10, every = 6000) {
   bucket.at = now;
   if (buckets.size > 5000 && !buckets.has(key)) buckets.clear();
   buckets.set(key, bucket);
-  if (bucket.left < 1) return false;
-  bucket.left -= 1;
+  if (bucket.left < cost) return false;
+  bucket.left -= cost;
   return true;
 }
 
