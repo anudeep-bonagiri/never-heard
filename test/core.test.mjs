@@ -118,7 +118,7 @@ test("a question about two subjects gives a line for each", () => {
 });
 
 test("more ways to say the site does not have it", () => {
-  for (const answer of ["The parking isn't specified.", "Parking isn\u2019t mentioned on the site.", "That is not stated.", "It has not been listed."]) assert.deepEqual(detectMisses({ question: "Do you have parking?", answer, corpus: FACTS }), [{ kind: "no_answer", topic: "parking" }], answer);
+  for (const answer of ["The parking isn't specified.", "Parking isn\u2019t mentioned on the site.", "That is not stated.", "It has not been listed.", "I do not have information about parking."]) assert.deepEqual(detectMisses({ question: "Do you have parking?", answer, corpus: FACTS }), [{ kind: "no_answer", topic: "parking" }], answer);
 });
 
 test("the owner's newest line for a topic counts, and a removed one does not", () => {

@@ -14,7 +14,7 @@ const STOP = new Set(("a an the and or but if then so of to in on at by for from
   "get got give take make made need needs want wants like know tell say ask show find see look use offer offers sell sells option options thing things " +
   "available possible way kind type sort one two shop store site place time today tomorrow now ever still let lets am pm ok okay").split(" "));
 
-const ADMITS = /\b(i (do not|don't|dont) know|i (am|'m) not sure|i (do not|don't) have (that|this|any|the|enough) (information|info|details|data)|(no|not any) information (on|about)|i (cannot|can't|could not|couldn't) (find|answer|tell|say|confirm)|unable to (find|answer|confirm)|(do|does) not (mention|cover|say|list|specify|state|name)|(don't|doesn't) (mention|cover|say|list|specify|state|name)|(is|are|was|were|has|have)(n't| not) (been )?(specified|stated|mentioned|listed|covered|provided|published|given)|not (mentioned|listed|covered|specified|something i (know|have)))/i;
+const ADMITS = /\b(i (do not|don't|dont) know|i (am|'m) not sure|i (do not|don't) have (that |this |any |the |enough )?(information|info|details|data)|(no|not any) information (on|about)|i (cannot|can't|could not|couldn't) (find|answer|tell|say|confirm)|unable to (find|answer|confirm)|(do|does) not (mention|cover|say|list|specify|state|name)|(don't|doesn't) (mention|cover|say|list|specify|state|name)|(is|are|was|were|has|have)(n't| not) (been )?(specified|stated|mentioned|listed|covered|provided|published|given)|not (mentioned|listed|covered|specified|something i (know|have)))/i;
 
 /** True when the answer says it did not know. A curly apostrophe counts as a straight one. */
 export function admits(answer) {
