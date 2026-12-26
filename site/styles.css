@@ -105,9 +105,11 @@ ul { padding: 0; margin: 0; list-style: none; }
 
 /* The consent card from never-heard.js. It lies over the sign while it asks. */
 #never-heard-mount:empty { display: none; }
-.never-heard-card { position: absolute; z-index: 5; top: 40px; left: 10px; right: 10px; max-width: 520px; max-height: calc(100% - 50px); overflow: auto; padding: 12px 14px; background: var(--glass); border: 2px solid var(--ink); box-shadow: 5px 5px 0 var(--ink); animation: slip .2s ease-out; }
+.label:empty { display: none; }
+/* The card sits under the sign, so the headline stays in view. */
+.never-heard-card { position: relative; z-index: 5; margin: 0 12px 10px; max-width: 520px; padding: 12px 14px; background: var(--glass); border: 2px solid var(--ink); box-shadow: 5px 5px 0 var(--ink); animation: slip .2s ease-out; }
 .never-heard-card:empty { display: none; }
-.never-heard-card:not(:has(ul)) { position: static; margin: 0 12px 8px; padding: 6px 10px; box-shadow: none; font-size: 14px; }
+.never-heard-card:not(:has(ul)) { margin: 0 12px 8px; padding: 6px 10px; box-shadow: none; font-size: 14px; }
 .never-heard-card h3 { font-size: 17px; line-height: 1.2; }
 .never-heard-card > p { margin-top: 6px; font-size: 14px; line-height: 1.3; }
 .never-heard-card ul { margin-top: 8px; }
@@ -182,8 +184,8 @@ th, td { text-align: left; padding: 8px; border-bottom: 1.5px solid var(--ink); 
   .asks { flex: 1 1 0; flex-wrap: nowrap; justify-content: flex-end; margin: 0 0 16px; }
   .try { padding: 8px 14px; font-size: 16px; }
   #never-heard-mount { display: contents; }
-  .never-heard-card { top: 48px; left: 28px; right: auto; width: 520px; }
-  .never-heard-card:not(:has(ul)) { position: absolute; top: 8px; left: 380px; width: auto; margin: 0; padding: 4px 10px; }
+  .never-heard-card { grid-area: shelf; align-self: start; justify-self: start; width: 520px; margin: 6px 28px 0; }
+  .never-heard-card:not(:has(ul)) { grid-area: top; align-self: center; justify-self: start; width: auto; margin: 0 0 0 380px; padding: 4px 10px; }
   .first .owner { grid-area: owner; align-self: start; margin: 14px 28px 16px 20px; max-height: calc(100svh - 250px); overflow: auto; }
   .first .owner::before { position: sticky; display: block; top: -26px; margin: -35px auto 13px; left: auto; }
   #agent-app .ns-inputbar, #agent-app .ns-msgs, #agent-app .ns-header, #agent-app .assistant-settings { padding-left: 28px; padding-right: 28px; }
