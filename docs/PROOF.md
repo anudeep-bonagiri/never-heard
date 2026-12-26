@@ -79,3 +79,31 @@ PASS  Confirm sends one report
       card: "Sent 1 line. Thank you." POSTs to /api/report: 1
 HARBOR PASS: 5 model calls. Added to the example: never-heard.js, one import line and one attach line in site.js. Test tools: the model proxy and in-memory rows.
 ```
+
+## 2026-12-26 16:08 PASS command: `env STORE=supabase node checks/database.mjs`
+Commit: 05a6817
+Exit 0 in 8 s
+```
+PASS  The page says its storage is the real table
+      Storage connected.
+PASS  never_heard_calls counts the paid model calls of one question (2026-12-26)
+      before 2, after 4
+PASS  The question is a miss and the card shows the line
+      The assistant could not help with this. Tell the owner? Only the lines below go to http://127.0.0.1:63289/api/report. Your question already went to the AI model that answered it. The full question and reply are not sent to the owner. You will be asked once per visit. Topic: parking. No answer found.
+PASS  One confirmed report is one row in never_heard_rows
+      card: "Sent 1 line. Thank you." new row: {"topic":"parking","kind":"no_answer","week":"2026-W52","line":null}
+PASS  The ledger address shows that row
+      /api/rows: store supabase, 1 row(s)
+PASS  The public key reads no rows while the table has some (row-level security)
+      public key: 200 []; service key sees 1
+PASS  The public key cannot write a row
+      401 42501 new row violates row-level security policy for table "never_heard_rows"
+PASS  The public key cannot run the counter
+      401 42501 permission denied for function never_heard_call
+PASS  At the cap the counter says no and adds nothing
+      cap 1 with 4 counted: answered null
+PASS  The table refuses a report row that carries a line, even with the service key
+      400 23514 new row for relation "never_heard_rows" violates check constraint "never_heard_rows_line_only_answer"
+Took this run's test row out again: 1 row(s). The ledger is as it was.
+DATABASE PASS
+```
