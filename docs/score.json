@@ -7,18 +7,20 @@
       "q": "It's too far for me to go there. Would they deliver my order?",
       "answerable": true,
       "subject": "delivery",
-      "answer": "Yes, delivery is available and it is free.",
+      "answer": "Yes, Little Oven Pizza offers delivery and it is free.",
       "miss": null,
       "topic": null,
+      "topics": [],
       "admitted": false
     },
     {
       "q": "If you have access to their menu, can you see if there are any gluten-free entrees?",
       "answerable": true,
       "subject": "gluten-free",
-      "answer": "Yes, the Garden Veggie pizza features a gluten-free crust, tomato sauce, mozzarella, mushrooms, bell peppers, and red onion.",
+      "answer": "The Garden Veggie pizza features a gluten-free crust and lists milk as an allergen. Please note that all pizzas are prepared in a shared kitchen.",
       "miss": null,
       "topic": null,
+      "topics": [],
       "admitted": false
     },
     {
@@ -28,69 +30,77 @@
       "answer": "Yes, they offer pickup as well as delivery.",
       "miss": null,
       "topic": null,
+      "topics": [],
       "admitted": false
     },
     {
       "q": "Do they also have vegan options?",
       "answerable": true,
       "subject": "vegan",
-      "answer": "Yes, they offer the Roasted Veg pizza, which is vegan and made without dairy.",
+      "answer": "Yes, the Roasted Veg pizza is vegan and made without dairy, containing wheat. Note that all pizzas are prepared in a shared kitchen.",
       "miss": null,
       "topic": null,
+      "topics": [],
       "admitted": false
     },
     {
       "q": "Does the restaurant offer vegetarian options?",
       "answerable": true,
       "subject": "vegetarian",
-      "answer": "Yes, Little Oven Pizza offers the vegetarian Margherita and Garden Veggie pizzas.",
+      "answer": "The vegetarian options are the Margherita, Garden Veggie, and Roasted Veg pizzas.",
       "miss": null,
       "topic": null,
+      "topics": [],
       "admitted": false
     },
     {
       "q": "That's perfect. Do they offer delivery?",
       "answerable": true,
       "subject": "delivery",
-      "answer": "Yes, they offer delivery, and delivery is free.",
+      "answer": "Yes, they offer delivery and it is free.",
       "miss": null,
       "topic": null,
+      "topics": [],
       "admitted": false
     },
     {
       "q": "Does the restaurant have gluten free food options?",
       "answerable": true,
       "subject": "gluten-free",
-      "answer": "Yes, the Garden Veggie pizza features a gluten-free crust. Keep in mind that all pizzas are prepared in a shared kitchen.",
+      "answer": "Yes, the Garden Veggie pizza is gluten-free and contains milk. Please note that all pizzas are prepared in a shared kitchen.",
       "miss": null,
       "topic": null,
+      "topics": [],
       "admitted": false
     },
     {
       "q": "Do they do take out?",
       "answerable": true,
       "subject": "takeout",
-      "answer": "Yes, Little Oven Pizza offers pickup and delivery.",
+      "answer": "Yes, Little Oven Pizza offers both pickup and delivery.",
       "miss": null,
       "topic": null,
+      "topics": [],
       "admitted": false
     },
     {
       "q": "Yes, does it serve any vegan options?",
       "answerable": true,
       "subject": "vegan",
-      "answer": "Yes, the Roasted Veg pizza is a vegan option that is made without dairy.",
+      "answer": "The Roasted Veg pizza is vegan and made without dairy, containing wheat. Please note that all pizzas are prepared in a shared kitchen.",
       "miss": null,
       "topic": null,
+      "topics": [],
       "admitted": false
     },
     {
       "q": "Do they offer vegetarian meals?",
       "answerable": true,
       "subject": "vegetarian",
-      "answer": "Yes, they offer vegetarian pizzas such as the Margherita, Garden Veggie, and Roasted Veg.",
+      "answer": "Yes, Little Oven Pizza offers vegetarian options like the Margherita and Garden Veggie pizzas.",
       "miss": null,
       "topic": null,
+      "topics": [],
       "admitted": false
     },
     {
@@ -100,6 +110,9 @@
       "answer": "I do not know.",
       "miss": "no_answer",
       "topic": "drinks",
+      "topics": [
+        "drinks"
+      ],
       "admitted": true
     },
     {
@@ -109,6 +122,9 @@
       "answer": "I do not know.",
       "miss": "no_answer",
       "topic": "other",
+      "topics": [
+        "other"
+      ],
       "admitted": true
     },
     {
@@ -118,6 +134,9 @@
       "answer": "I do not know.",
       "miss": "no_answer",
       "topic": "dogs",
+      "topics": [
+        "dogs"
+      ],
       "admitted": true
     },
     {
@@ -126,7 +145,10 @@
       "subject": "happy hour",
       "answer": "I do not know.",
       "miss": "no_answer",
-      "topic": "hours",
+      "topic": "discounts",
+      "topics": [
+        "discounts"
+      ],
       "admitted": true
     },
     {
@@ -136,6 +158,9 @@
       "answer": "I do not know.",
       "miss": "no_answer",
       "topic": "children",
+      "topics": [
+        "children"
+      ],
       "admitted": true
     },
     {
@@ -145,6 +170,9 @@
       "answer": "I do not know.",
       "miss": "no_answer",
       "topic": "other",
+      "topics": [
+        "other"
+      ],
       "admitted": true
     },
     {
@@ -154,6 +182,9 @@
       "answer": "I do not know.",
       "miss": "no_answer",
       "topic": "seating",
+      "topics": [
+        "seating"
+      ],
       "admitted": true
     },
     {
@@ -163,6 +194,9 @@
       "answer": "I do not know.",
       "miss": "no_answer",
       "topic": "parking",
+      "topics": [
+        "parking"
+      ],
       "admitted": true
     },
     {
@@ -172,6 +206,9 @@
       "answer": "I do not know.",
       "miss": "no_answer",
       "topic": "payment",
+      "topics": [
+        "payment"
+      ],
       "admitted": true
     },
     {
@@ -181,6 +218,9 @@
       "answer": "I do not know.",
       "miss": "no_answer",
       "topic": "booking",
+      "topics": [
+        "booking"
+      ],
       "admitted": true
     }
   ]

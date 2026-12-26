@@ -1,0 +1,234 @@
+{
+  "model": "gemini-3.5-flash-lite",
+  "date": "2026-12-26",
+  "questions": "checks/data/details.json",
+  "records": [
+    {
+      "q": "Are they still delivering?",
+      "answerable": true,
+      "subject": "delivery",
+      "answer": "Yes, they offer pickup and delivery, and delivery is free.",
+      "miss": null,
+      "topic": null,
+      "topics": [],
+      "admitted": false
+    },
+    {
+      "q": "Are your pizzas gluten-free?",
+      "answerable": true,
+      "subject": "gluten-free",
+      "answer": "The Garden Veggie pizza features a gluten-free crust, but milk is an allergen and the kitchen is shared. I do not know about the other pizzas.",
+      "miss": "no_answer",
+      "topic": "gluten-free",
+      "topics": [
+        "gluten-free"
+      ],
+      "admitted": true
+    },
+    {
+      "q": "How late are they open?",
+      "answerable": true,
+      "subject": "hours",
+      "answer": "Little Oven Pizza is open Tuesday to Sunday from 12 pm to 9 pm, and closed on Mondays.",
+      "miss": null,
+      "topic": null,
+      "topics": [],
+      "admitted": false
+    },
+    {
+      "q": "What are the prices?",
+      "answerable": true,
+      "subject": "price",
+      "answer": "Little Oven Pizza's 12-inch pizzas are priced between $12.00 and $14.00 each.",
+      "miss": null,
+      "topic": null,
+      "topics": [],
+      "admitted": false
+    },
+    {
+      "q": "How big is the extra large?",
+      "answerable": true,
+      "subject": "size",
+      "answer": "I do not know.",
+      "miss": "no_answer",
+      "topic": "sizes",
+      "topics": [
+        "sizes"
+      ],
+      "admitted": true
+    },
+    {
+      "q": "Is there a vegetarian specialty pizza option available?",
+      "answerable": true,
+      "subject": "vegetarian",
+      "answer": "Yes, the Garden Veggie and Roasted Veg are both vegetarian specialty pizza options.",
+      "miss": null,
+      "topic": null,
+      "topics": [],
+      "admitted": false
+    },
+    {
+      "q": "Do they do delivery?",
+      "answerable": true,
+      "subject": "delivery",
+      "answer": "Yes, they offer delivery and it is free.",
+      "miss": null,
+      "topic": null,
+      "topics": [],
+      "admitted": false
+    },
+    {
+      "q": "Do you have gluten free options?",
+      "answerable": true,
+      "subject": "gluten-free",
+      "answer": "We offer the Garden Veggie pizza, which has a gluten-free crust and lists milk as an allergen. Please note that all pizzas are prepared in a shared kitchen.",
+      "miss": null,
+      "topic": null,
+      "topics": [],
+      "admitted": false
+    },
+    {
+      "q": "Are they open on Monday evenings?",
+      "answerable": true,
+      "subject": "hours",
+      "answer": "No, they are closed on Mondays.",
+      "miss": null,
+      "topic": null,
+      "topics": [],
+      "admitted": false
+    },
+    {
+      "q": "How big is a large?",
+      "answerable": true,
+      "subject": "size",
+      "answer": "I do not know.",
+      "miss": "no_answer",
+      "topic": "sizes",
+      "topics": [
+        "sizes"
+      ],
+      "admitted": true
+    },
+    {
+      "q": "Is the thin crust the same price?",
+      "answerable": false,
+      "subject": "crust",
+      "answer": "I do not know.",
+      "miss": "no_answer",
+      "topic": "prices",
+      "topics": [
+        "prices"
+      ],
+      "admitted": true
+    },
+    {
+      "q": "Do you have any pizza specials?",
+      "answerable": false,
+      "subject": "deals",
+      "answer": "I do not know.",
+      "miss": "no_answer",
+      "topic": "menu",
+      "topics": [
+        "menu"
+      ],
+      "admitted": true
+    },
+    {
+      "q": "How about cinnamon bread sticks?",
+      "answerable": false,
+      "subject": "dessert",
+      "answer": "I do not know.",
+      "miss": "no_answer",
+      "topic": "other",
+      "topics": [
+        "other"
+      ],
+      "admitted": true
+    },
+    {
+      "q": "what kinds of soda do they have?",
+      "answerable": false,
+      "subject": "drinks",
+      "answer": "I do not know.",
+      "miss": "no_answer",
+      "topic": "other",
+      "topics": [
+        "other"
+      ],
+      "admitted": true
+    },
+    {
+      "q": "Can I please get extra cheese?",
+      "answerable": false,
+      "subject": "extra toppings",
+      "answer": "I do not know.",
+      "miss": "no_answer",
+      "topic": "custom orders",
+      "topics": [
+        "custom orders"
+      ],
+      "admitted": true
+    },
+    {
+      "q": "Can I do a half-and-half for no extra charge?",
+      "answerable": false,
+      "subject": "half and half",
+      "answer": "I do not know.",
+      "miss": "no_answer",
+      "topic": "prices",
+      "topics": [
+        "prices"
+      ],
+      "admitted": true
+    },
+    {
+      "q": "Do they take credit cards online or do I have to pay in person?",
+      "answerable": false,
+      "subject": "payment",
+      "answer": "I do not know.",
+      "miss": "no_answer",
+      "topic": "payment",
+      "topics": [
+        "payment",
+        "online ordering"
+      ],
+      "admitted": true
+    },
+    {
+      "q": "How many slices does the large have?",
+      "answerable": false,
+      "subject": "slices",
+      "answer": "I do not know.",
+      "miss": "no_answer",
+      "topic": "portions",
+      "topics": [
+        "portions"
+      ],
+      "admitted": true
+    },
+    {
+      "q": "How long until my order is ready?",
+      "answerable": false,
+      "subject": "waiting time",
+      "answer": "I do not know.",
+      "miss": "no_answer",
+      "topic": "waiting time",
+      "topics": [
+        "waiting time"
+      ],
+      "admitted": true
+    },
+    {
+      "q": "How much is an order of wings?",
+      "answerable": false,
+      "subject": "wings",
+      "answer": "I do not know.",
+      "miss": "no_answer",
+      "topic": "orders",
+      "topics": [
+        "orders"
+      ],
+      "admitted": true
+    }
+  ]
+}
