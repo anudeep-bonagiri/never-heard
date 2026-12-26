@@ -31,3 +31,5 @@ docs/facts.json
 
 # the organisers repo, cloned by the spike
 spike/vendor/
+docs/inspo/
+docs/style.json
