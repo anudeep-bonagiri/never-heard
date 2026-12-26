@@ -52,3 +52,10 @@ owner after answer: "Week 2026-W52\n\npark: 1 visitor (said it did not know)\n\n
 ledger: "Supabase is not connected. Rows are kept in this dev server's memory and are lost when it stops. This is a test setup, not the live product. 2 rows.\n\nRow\tWeek\tKind\tTopic\tOwner's line\n1\t2026-W52\tno_answer\tpark\t\n2\t2026-W52\tanswer\tpark\tFree parking behind the shop on Ropewalk."
 E2E PASS
 ```
+
+## 2026-12-26 13:30 PASS command: `env BASE_URL=http://localhost:5871/ PLAYWRIGHT=playwright node checks/core.mjs`
+Commit: eac1dc7
+Exit 0 in 14 s
+```
+PASS check_site.mjs Result PASS, N10 grounded PASS, P3 agents call it PASS, P4 asks before irreversible PASS. Real model, 2 requests, called get_shop_facts, and page code showed "Topic: parking. No answer found."
+```

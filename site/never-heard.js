@@ -106,7 +106,7 @@ function covered(term, corpus) {
  * counted as "other". To hear about a new subject, add a line.
  */
 export const TOPICS = {
-  parking: "parking park garage",
+  parking: "parking park garage car",
   dogs: "dog pet puppy",
   wifi: "wifi wi-fi internet",
   "gift cards": "gift voucher",

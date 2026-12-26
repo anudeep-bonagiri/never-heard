@@ -47,7 +47,7 @@ The status line says so in one sentence: no key on this copy of the site, too ma
 | Never Heard | 10 of 10 | 0 of 10 |
 | Trust the model's own "I do not know" | 10 of 10 | 0 of 10 |
 
-The two tie because this model admitted every gap, so the second kind of miss was never needed here. The unit tests cover it with made-up answers. Without Never Heard the owner learns of 0 of the 10. With it, of all 10 when the visitor says yes: 7 under the right topic, "happy hour" under "hours", and 2 as "other". It is a small test on one sample shop.
+The two tie because the shop's instructions tell the model to say exactly "I do not know", and this model did so on every gap, so the second kind of miss was never needed here. The 10 answerable questions cover five subjects, two each. The unit tests cover it with made-up answers. Without Never Heard the owner learns of 0 of the 10. With it, of all 10 when the visitor says yes: 7 under the right topic, "happy hour" under "hours", and 2 as "other". It is a small test on one sample shop.
 
 ## Known gaps in the miss check
 
