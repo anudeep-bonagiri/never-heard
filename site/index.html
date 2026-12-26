@@ -4,6 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#F3E6C6">
+    <meta name="color-scheme" content="light">
     <base href="./">
     <title>Never Heard: learn what your site's agent could not answer</title>
     <link rel="preload" href="fonts/familjen-grotesk-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
@@ -16,11 +17,12 @@
         <header class="top">
           <strong class="brand">Never Heard</strong>
           <span class="sample">Sample shop, not a real business</span>
-          <a href="ledger.html">Ledger</a>
+          <a href="ledger.html" id="ledger-link">Ledger</a>
         </header>
         <div class="sign">
-          <h1>See the gap your agent had nothing for</h1>
-          <p>A visitor tags the empty spot. You fill it in one line.</p>
+          <h1>See what your shop's chatbot could not answer</h1>
+          <p>Customers flag the miss. You add the answer in one line.</p>
+          <p class="how">Each jar is one fact the chatbot knows. Press a jar to read it. Ask about something that is not on the shelf and a bare spot shows up.</p>
         </div>
         <div id="never-heard-mount"></div>
         <!-- The counter comes before the shelf in the page so the question is the first stop for a keyboard. It is drawn under the shelf. -->
@@ -40,14 +42,19 @@
                 <g class="limb"><path d="M178 134 Q200 126 206 100" fill="none" stroke="#2A1C12" stroke-width="7" stroke-linecap="round"/><circle cx="206" cy="100" r="7" fill="#2A1C12"/></g>
               </svg>
             </div>
-            <div class="bubble">
-              <p id="assistant-status" role="status">Connecting the assistant…</p>
-              <p id="spare-says" role="status"></p>
+            <div class="said">
+              <div class="bubble">
+                <p id="assistant-status" role="status">Connecting the assistant…</p>
+                <p id="spare-says" role="status"></p>
+              </div>
+              <!-- The tag shows only once a question went unanswered. It hangs on that reply. -->
+              <button type="button" id="tag-gap" class="tag" aria-describedby="spare-says">Not answered. Flag this for the owner.</button>
             </div>
           </div>
           <div class="asks">
             <button type="button" class="try main">Do you have parking?</button>
-            <button type="button" id="tag-gap" class="tag" aria-describedby="spare-says">Tag the gap</button>
+            <button type="button" class="try">Which pizzas are vegan?</button>
+            <button type="button" class="try">Can I bring my dog?</button>
           </div>
         </div>
         <div class="shelf-wrap">
@@ -66,10 +73,8 @@
         <div data-ns-slot="agents" hidden></div>
       </div>
 
-      <p class="tries" id="more-tries"><button type="button" class="try">Which pizzas are vegan?</button> <button type="button" class="try">Can I bring my dog?</button></p>
-
       <section class="owner" id="owner" aria-labelledby="owner-heading">
-        <h2 id="owner-heading">Owner: what visitors could not get answered</h2>
+        <h2 id="owner-heading">What the shop owner sees</h2>
         <p id="store-status" class="label" role="status">Checking storage…</p>
         <p id="owner-mode" class="label" role="status"></p>
         <div id="owner-weeks"></div>

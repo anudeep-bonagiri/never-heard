@@ -22,8 +22,9 @@ ul { padding: 0; margin: 0; list-style: none; }
 .sample { border: 1.5px solid var(--ink); border-radius: 99px; padding: 1px 8px; white-space: nowrap; }
 .top a { display: inline-flex; align-items: center; justify-content: flex-end; min-height: 44px; min-width: 44px; font-weight: 600; }
 .sign { padding: 2px 12px 10px; }
-.sign h1 { font-size: clamp(30px, 8.8vw, 46px); line-height: 1.02; letter-spacing: -.02em; font-weight: 700; text-wrap: balance; }
+.sign h1 { font-size: clamp(26px, 7.7vw, 46px); line-height: 1.02; letter-spacing: -.02em; font-weight: 700; text-wrap: balance; }
 .sign p { margin-top: 6px; font-size: 15px; }
+.sign .how { display: none; }
 
 .shelf-wrap { position: relative; flex: 1; display: flex; order: 2; }
 .shelf { flex: 1; display: grid; grid-template-columns: repeat(var(--cols, 4), 1fr); grid-auto-rows: minmax(calc(var(--jar-h) + 26px), 1fr); background: var(--wall) repeating-linear-gradient(90deg, transparent 0 77px, rgba(42, 28, 18, .07) 77px 78px); border-top: 4px solid var(--ink); }
@@ -32,7 +33,7 @@ ul { padding: 0; margin: 0; list-style: none; }
 
 .jar, .spot { position: relative; height: var(--jar-h); aspect-ratio: 100 / 120; min-height: 0; padding: 0; border: 0; border-radius: 14px; background: none; transform-origin: 50% 100%; }
 .jar svg, .spot svg { display: block; width: 100%; height: 100%; overflow: visible; }
-.jar-label { position: absolute; left: 3%; right: 3%; top: 47%; height: 36%; display: grid; place-items: center; padding: 0 2px; background: var(--paper); border: 2px solid var(--ink); font-size: 12px; font-weight: 700; line-height: 1; text-align: center; white-space: normal; text-transform: capitalize; }
+.jar-label { position: absolute; left: 3%; right: 3%; top: 47%; height: 36%; display: grid; place-items: center; padding: 0 2px; background: var(--paper); border: 2px solid var(--ink); font-size: 12px; font-weight: 700; line-height: 1; text-align: center; white-space: normal; text-transform: capitalize; overflow-wrap: anywhere; }
 .jar .lid { transition: transform .22s cubic-bezier(.2, 1.6, .4, 1); transform-box: fill-box; transform-origin: 10% 100%; }
 .jar.open .lid { transform: translateY(-9px) rotate(-14deg); }
 .jar.open { animation: wiggle .3s ease-out; }
@@ -51,15 +52,16 @@ ul { padding: 0; margin: 0; list-style: none; }
 .spot { animation: appear .4s cubic-bezier(.2, 1.4, .4, 1); }
 .spot svg { opacity: .7; transition: transform .15s ease-out, opacity .15s; }
 .spot.near svg { opacity: 1; transform: scale(1.07); }
-.spot-mark { position: absolute; inset: 22% 0 0; display: grid; place-items: center; font-size: 30px; font-weight: 700; }
-.spot:not(.tagged) .spot-mark { animation: breathe 1.8s ease-in-out infinite; }
+.gap-label { background: none; border-style: dashed; }
+.spot:not(.tagged) .gap-label { animation: breathe 1.8s ease-in-out infinite; }
 @keyframes appear { from { transform: scale(.6); opacity: 0; } }
-@keyframes breathe { 50% { transform: scale(1.18); } }
+@keyframes breathe { 50% { transform: scale(1.08); } }
 .tag, .hang { background: var(--tag); color: var(--glass); border: 0; font-weight: 700; clip-path: polygon(16px 0, 100% 0, 100% 100%, 16px 100%, 0 50%); border-radius: 0; }
-.tag { position: relative; z-index: 6; min-height: 48px; padding: 8px 16px 8px 34px; touch-action: none; user-select: none; -webkit-user-select: none; background-image: radial-gradient(circle at 20px 50%, var(--paper) 0 4.5px, transparent 5px); }
+.tag { position: relative; z-index: 6; min-height: 48px; padding: 8px 16px 8px 34px; white-space: normal; text-align: left; line-height: 1.15; touch-action: none; user-select: none; -webkit-user-select: none; background-image: radial-gradient(circle at 20px 50%, var(--paper) 0 4.5px, transparent 5px); }
 .tag.held { animation: none !important; cursor: grabbing; filter: drop-shadow(0 10px 6px rgba(42, 28, 18, .35)); }
 .tag.used { clip-path: none; background: none; color: var(--ink); border: 2px dashed var(--ink); border-radius: 8px; padding-left: 16px; animation: none; }
-[data-state="idle"] .tag { background-color: #00747F; }
+/* No tag before a miss, and none once it hangs on the spot. */
+:is([data-state="idle"], [data-state="sent"]) .tag { display: none; }
 [data-state="gap"] .tag { cursor: grab; animation: ready 1.4s ease-in-out infinite; }
 .tag:focus-visible { outline: 0; clip-path: none; border-radius: 6px; box-shadow: 0 0 0 3px var(--glass), 0 0 0 6px var(--ink); }
 @keyframes ready { 0%, 60%, 100% { transform: none; } 70% { transform: rotate(-5deg); } 82% { transform: rotate(4deg); } }
@@ -91,12 +93,13 @@ ul { padding: 0; margin: 0; list-style: none; }
 @keyframes wave { 0%, 88%, 100% { transform: none; } 92% { transform: rotate(-14deg); } 96% { transform: rotate(6deg); } }
 @keyframes point { from { transform: rotate(-22deg); } to { transform: rotate(-10deg); } }
 @keyframes hop { 40% { transform: translateY(-12px) scale(.96, 1.05); } 80% { transform: scale(1.05, .94); } }
-.bubble { flex: 1; min-width: 0; margin-bottom: 16px; padding: 6px 10px; background: var(--glass); border: 2px solid var(--ink); border-radius: 12px 12px 12px 2px; font-size: 14px; line-height: 1.3; }
+.said { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; margin-bottom: 16px; }
+.bubble { align-self: stretch; padding: 6px 10px; background: var(--glass); border: 2px solid var(--ink); border-radius: 12px 12px 12px 2px; font-size: 14px; line-height: 1.3; }
 #assistant-status { font-weight: 600; }
 #spare-says:empty { display: none; }
 .asks { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 6px; }
-.tries { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; }
-.try.main { flex: 1 1 auto; min-height: 48px; background: var(--ink); color: var(--paper); font-weight: 700; }
+/* The sample questions: one outlined style, so none of them looks like Send. */
+.try { padding: 8px 10px; font-size: 14.5px; font-weight: 600; }
 .try.main.nudge { animation: nudge .5s ease-out; }
 @keyframes nudge { 25% { transform: translateX(-5px); } 55% { transform: translateX(5px); } 80% { transform: translateX(-2px); } }
 
@@ -131,7 +134,6 @@ dialog { font-family: "Familjen Grotesk", system-ui, sans-serif !important; colo
 #agent-app :is(.ns-hint, small, .ns-arole, .ns-pill, #ns-export) { font-size: 13px; }
 #agent-app #ns-export { font-size: 13px !important; }
 #agent-app .assistant-settings { padding: 0 12px; }
-#more-tries { padding: 4px 12px 16px; }
 
 /* The owner's list. */
 .owner { margin: 8px 12px 20px; padding: 26px 14px 14px; position: relative; background: var(--glass); border: 2px solid var(--ink); border-radius: 6px; box-shadow: 5px 5px 0 var(--ink); }
@@ -161,23 +163,28 @@ table { border-collapse: collapse; width: 100%; background: var(--glass); border
 th, td { text-align: left; padding: 8px; border-bottom: 1.5px solid var(--ink); }
 
 @media (min-width: 900px) {
-  :root { --jar-h: clamp(100px, 14.6svh, 168px); --board: 14px; }
-  .top { padding: 10px 28px 4px; font-size: 14px; justify-content: flex-start; gap: 16px; }
+  :root { --jar-h: clamp(110px, 19svh, 190px); --board: 14px; }
+  /* Two panes: the shelf on the left, the owner's list in its own column on the right. */
+  .first { display: grid; grid-template-columns: minmax(0, 1fr) 372px; grid-template-rows: auto auto 1fr auto; grid-template-areas: "top top" "sign owner" "shelf owner" "counter counter"; }
+  .top { grid-area: top; padding: 10px 28px 4px; font-size: 14px; justify-content: flex-start; gap: 16px; }
   .top a { margin-left: auto; }
-  .sign { padding: 4px 28px 14px; max-width: 66%; }
+  .sign { grid-area: sign; padding: 4px 28px 14px; }
+  .sign h1 { font-size: clamp(34px, 3.6vw, 46px); }
   .sign p { font-size: 18px; }
+  .sign .how { display: block; font-size: 15px; max-width: 62ch; }
+  .shelf-wrap { grid-area: shelf; }
+  .shelf { border-right: 4px solid var(--ink); }
   .jar-label { font-size: 15px; }
   .hang { font-size: 15px; }
-  .counter { display: flex; align-items: flex-end; gap: 20px; padding: 10px 28px 12px; }
-  .talk { flex: 0 1 430px; }
+  .counter { grid-area: counter; display: flex; align-items: flex-end; gap: 20px; padding: 10px 28px 12px; }
+  .talk { flex: 0 1 470px; }
   .spare { width: 84px; }
   .asks { flex: 1 1 0; flex-wrap: nowrap; justify-content: flex-end; margin: 0 0 16px; }
-  .try.main { flex: 0 1 auto; }
-  .asks .tries { display: contents; }
+  .try { padding: 8px 14px; font-size: 16px; }
+  #never-heard-mount { display: contents; }
   .never-heard-card { top: 48px; left: 28px; right: auto; width: 520px; }
   .never-heard-card:not(:has(ul)) { position: absolute; top: 8px; left: 380px; width: auto; margin: 0; padding: 4px 10px; }
-  /* The owner's list hangs on the shelf wall, on the right. */
-  .first .owner { position: absolute; z-index: 3; top: 52px; right: 28px; width: calc(33.33% - 56px); margin: 0; max-height: calc(100% - 190px); overflow: auto; }
+  .first .owner { grid-area: owner; align-self: start; margin: 14px 28px 16px 20px; max-height: calc(100svh - 250px); overflow: auto; }
   .first .owner::before { position: sticky; display: block; top: -26px; margin: -35px auto 13px; left: auto; }
   #agent-app .ns-inputbar, #agent-app .ns-msgs, #agent-app .ns-header, #agent-app .assistant-settings { padding-left: 28px; padding-right: 28px; }
   .below { padding: 0 28px 48px; }

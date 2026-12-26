@@ -1,7 +1,7 @@
 // The owner's one list: misses counted by week and topic, with a box to add the answer.
 export const STORE_TEXT = {
   supabase: "Storage connected.",
-  memory: "Test copy: rows live in this dev server's memory and are lost when it stops.",
+  memory: "Test copy: flags are lost when this server stops.",
   none: "Storage is not connected. Nothing can be stored or shown yet.",
 };
 
@@ -42,7 +42,7 @@ export async function renderOwner(root, status, onAnswer) {
   const weeks = byWeek(data.rows || []);
   if (!weeks.length) {
     const empty = document.createElement("p");
-    empty.textContent = "No misses reported yet.";
+    empty.textContent = "No misses flagged yet. Ask about parking to make one.";
     root.append(empty);
     return;
   }

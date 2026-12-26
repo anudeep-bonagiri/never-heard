@@ -4,20 +4,22 @@
 // tag presses the card's own "Review and send" button, and the runtime asks after that.
 import { shopFacts } from "./shop-facts.js";
 
-const TONES = ["#D8BF86", "#C29A5B", "#A9743F", "#E0CC9A", "#B98A4E", "#7D5A3C"];
-const LEVELS = [40, 30, 48, 36, 26, 44, 32, 52, 38, 46];
+// Every jar is full to the same line: a full jar is an answer the shop has. The colour says
+// what kind: light for the shop's details, dark for a pizza, mid with a cloth lid for a line
+// the owner added.
+const TONES = { shop: "#D8BF86", pizza: "#A9743F", owner: "#C29A5B" };
 const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 const wide = () => matchMedia("(min-width: 900px)").matches;
 
-function jarSvg(i, { empty = false, cloth = false } = {}) {
-  const y = LEVELS[i % LEVELS.length];
+function jarSvg(kind, { empty = false, cloth = false } = {}) {
+  const y = 32;
   if (empty) {
     return `<svg viewBox="0 0 100 120" aria-hidden="true" focusable="false"><ellipse class="dust" cx="50" cy="116" rx="40" ry="4" fill="#2A1C12" opacity=".16"/><g fill="none" stroke="#2A1C12" stroke-width="3" stroke-dasharray="5 7" stroke-linecap="round"><rect x="20" y="4" width="60" height="14" rx="4"/><rect x="8" y="18" width="84" height="98" rx="17"/></g></svg>`;
   }
   const lid = cloth
     ? `<path d="M14 20 Q16 2 50 2 Q84 2 86 20 Q74 14 62 20 Q50 14 38 20 Q26 14 14 20Z" fill="#E3D2A8" stroke="#2A1C12" stroke-width="3" stroke-linejoin="round"/><rect x="20" y="14" width="60" height="4" fill="#2A1C12"/>`
     : `<rect x="20" y="3" width="60" height="15" rx="4" fill="#2A1C12"/><rect x="26" y="7" width="48" height="2.5" rx="1.2" fill="#6B5140"/>`;
-  return `<svg viewBox="0 0 100 120" aria-hidden="true" focusable="false"><rect x="8" y="17" width="84" height="100" rx="17" fill="#FBF4E0" stroke="#2A1C12" stroke-width="4"/><path d="M12 ${y} q19 -7 38 0 t38 0 V102 a11 11 0 0 1 -11 11 H23 a11 11 0 0 1 -11 -11 Z" fill="${TONES[i % TONES.length]}"/><rect class="glint" x="16" y="27" width="6" height="30" rx="3" fill="#fff"/><g class="lid">${lid}</g></svg>`;
+  return `<svg viewBox="0 0 100 120" aria-hidden="true" focusable="false"><rect x="8" y="17" width="84" height="100" rx="17" fill="#FBF4E0" stroke="#2A1C12" stroke-width="4"/><path d="M12 ${y} q19 -7 38 0 t38 0 V102 a11 11 0 0 1 -11 11 H23 a11 11 0 0 1 -11 -11 Z" fill="${TONES[kind] || TONES.shop}"/><rect class="glint" x="16" y="27" width="6" height="30" rx="3" fill="#fff"/><g class="lid">${lid}</g></svg>`;
 }
 
 /** The jars: one per published fact, then one per line the owner added. */
@@ -29,10 +31,10 @@ function jars() {
     { key: "phone", label: "Phone", text: f.phone },
     { key: "hours", label: "Hours", text: f.hours },
     { key: "orders", label: "Orders", text: f.orders },
-    ...f.pizzas.map((p) => ({ key: `pizza:${p.name}`, label: p.name, text: `${p.price}. ${cap(p.ingredients)}. ${cap(p.diet)}. Allergens: ${p.allergens}.` })),
+    ...f.pizzas.map((p) => ({ key: `pizza:${p.name}`, label: p.name, kind: "pizza", text: `${p.price}. ${cap(p.ingredients)}. ${cap(p.diet)}. Allergens: ${p.allergens}.` })),
     { key: "size", label: "Size", text: `${f.size}.` },
     { key: "kitchen", label: "Kitchen", text: `${f.kitchen}.` },
-    ...f.ownerAdded.map((row, n) => ({ key: `owner:${n}:${row.topic}:${row.line}`, label: row.topic, text: row.line, owner: true, topic: row.topic })),
+    ...f.ownerAdded.map((row, n) => ({ key: `owner:${n}:${row.topic}:${row.line}`, label: row.topic, text: row.line, owner: true, kind: "owner", topic: row.topic })),
   ];
 }
 
@@ -58,12 +60,12 @@ export function initShelf({ scene, shelf, slip, mount, tag, spare, says, askButt
     const ownerTopics = new Set(list.filter((j) => j.owner).map((j) => j.topic));
     for (const topic of [...sent]) if (ownerTopics.has(topic)) { sent.delete(topic); filledHere.add(topic); }
     const spots = [...new Set([...sent, ...gaps])].filter((topic) => !ownerTopics.has(topic) || gaps.includes(topic));
-    const per = 4, pad = wide() ? 2 : 0;
+    const per = wide() ? 6 : 4;
     const cells = [...list.map((jar, i) => ({ jar, i })), ...spots.map((topic) => ({ topic }))];
     while (cells.length % per || cells.length < 12) cells.push({});
     closeSlip();
     shelf.replaceChildren();
-    shelf.style.setProperty("--cols", per + pad);
+    shelf.style.setProperty("--cols", per);
     let dropped = null;
     cells.forEach((cell, n) => {
       const li = el("li", { className: "slot" });
@@ -71,7 +73,7 @@ export function initShelf({ scene, shelf, slip, mount, tag, spare, says, askButt
       if (cell.jar) {
         const { jar, i } = cell;
         const tagged = jar.owner && filledHere.has(jar.topic);
-        const button = el("button", { type: "button", className: `jar${jar.owner ? " added" : ""}` }, `${jarSvg(i, { cloth: jar.owner })}<span class="jar-label">${escape(jar.label)}</span>${tagged ? `<span class="hang small" aria-hidden="true"></span>` : ""}`);
+        const button = el("button", { type: "button", className: `jar${jar.owner ? " added" : ""}` }, `${jarSvg(jar.kind, { cloth: jar.owner })}<span class="jar-label">${escape(jar.label)}</span>${tagged ? `<span class="hang small" aria-hidden="true"></span>` : ""}`);
         button.setAttribute("aria-expanded", "false");
         button.setAttribute("aria-label", jar.owner ? `${jar.label}, added by the owner` : jar.label);
         button.addEventListener("click", () => toggleSlip(button, jar));
@@ -81,20 +83,19 @@ export function initShelf({ scene, shelf, slip, mount, tag, spare, says, askButt
       } else if (cell.topic) {
         const isSent = sent.has(cell.topic) && !gaps.includes(cell.topic);
         const hung = isSent || pending;
-        const button = el("button", { type: "button", className: `spot${hung ? " tagged" : ""}` }, `${jarSvg(0, { empty: true })}${hung ? `<span class="hang">${escape(cell.topic)}</span>` : `<span class="spot-mark" aria-hidden="true">?</span>`}`);
+        const button = el("button", { type: "button", className: `spot${hung ? " tagged" : ""}` }, `${jarSvg("", { empty: true })}${hung ? `<span class="hang">${escape(cell.topic)}</span>` : `<span class="jar-label gap-label" aria-hidden="true">${escape(cell.topic)}?</span>`}`);
         button.dataset.topic = cell.topic;
-        button.setAttribute("aria-label", isSent ? `Empty spot, tagged: ${cell.topic}. Go to the owner's list to fill it.` : `Empty spot: ${cell.topic}. Tag the gap.`);
+        button.setAttribute("aria-label", isSent ? `Empty spot, tagged: ${cell.topic}. Go to the owner's list to fill it.` : `Empty spot: ${cell.topic}. Flag this for the owner.`);
         button.addEventListener("click", () => (isSent ? onFill(cell.topic) : tagIt()));
         li.append(button);
       } else {
         li.setAttribute("aria-hidden", "true");
       }
       shelf.append(li);
-      if (pad && n % per === per - 1) for (let k = 0; k < pad; k++) shelf.append(el("li", { className: "slot", ariaHidden: "true" }));
     });
     first = false;
     scene.dataset.state = state();
-    tag.classList.toggle("used", pending || (!gaps.length && sent.size + filledHere.size > 0));
+    tag.classList.toggle("used", pending);
     if (dropped) celebrate(dropped);
   }
 
@@ -146,7 +147,7 @@ export function initShelf({ scene, shelf, slip, mount, tag, spare, says, askButt
     if (gaps.length && !had) {
       // Keep the assistant's reply in view, and add what to do about it.
       const reply = says.textContent.startsWith("Assistant:") ? `${says.textContent} ` : "";
-      say(`${reply}Nothing on the shelf for ${gaps.join(" or ")}. Drag the tag to the bare spot.`, "gap");
+      say(`${reply}Nothing on the shelf for ${gaps.join(" or ")}. Drag the tag to the bare spot, or press it.`, "gap");
     }
     if (!gaps.length && (had || wasPending) && !sent.size) { say("Nothing was sent.", ""); resetTag(); }
     render();

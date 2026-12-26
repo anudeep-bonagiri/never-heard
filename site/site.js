@@ -12,15 +12,14 @@ const ownerMode = document.querySelector("#owner-mode");
 const base = new URL("./", import.meta.url).href;
 let engine = null;
 
-// On a wide screen the owner's list hangs beside the shelf and the other two questions sit on
-// the counter. On a phone both come after the chat, so the first screen stays short.
+// On a wide screen the owner's list has its own column beside the shelf. On a phone it comes
+// after the chat, so the first screen stays short.
 const wideScreen = matchMedia("(min-width: 900px)");
 const scene = document.querySelector("#scene");
 const ownerPane = document.querySelector("#owner");
-const moreTries = document.querySelector("#more-tries");
 function place() {
-  if (wideScreen.matches) { scene.append(ownerPane); scene.querySelector(".asks").append(moreTries); }
-  else document.querySelector("#agent-app").after(moreTries, ownerPane);
+  if (wideScreen.matches) scene.append(ownerPane);
+  else document.querySelector("#agent-app").after(ownerPane);
 }
 place();
 wideScreen.addEventListener("change", place);
@@ -48,7 +47,7 @@ const hasToken = () => { try { return !!sessionStorage.getItem(TOKEN_KEY); } cat
 function showOwnerMode() {
   ownerMode.textContent = hasToken()
     ? "Owner token set in this tab. An answer you add is live for every visitor, if the site accepts the token."
-    : "Public drill. An answer you add here stays in this tab. Nothing is sent, and no other visitor gets it.";
+    : "Demo: an answer you add stays in this tab only.";
 }
 document.querySelector("#owner-token-form").addEventListener("submit", (event) => {
   event.preventDefault();
@@ -86,6 +85,8 @@ async function refreshAgent() {
 async function refreshOwner() {
   try {
     showOwnerMode();
+    // The link to the public ledger carries its row count.
+    loadRows().then((data) => { if (Array.isArray(data.rows)) document.querySelector("#ledger-link").textContent = `Ledger (${data.rows.length})`; }).catch(() => {});
     await renderOwner(ownerRoot, storeStatus, async () => {
       await refreshAgent();
       await refreshOwner();
