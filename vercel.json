@@ -38,6 +38,7 @@
       "includeFiles": "site/network.base.json"
     }
   },
+  "cleanUrls": true,
   "rewrites": [
     {
       "source": "/hackathon/open-agentic-web/api/:p*",
