@@ -147,7 +147,7 @@ dialog { font-family: "Familjen Grotesk", system-ui, sans-serif !important; colo
 #owner-weeks > p { margin: 10px 0 4px; }
 #owner-weeks li { padding: 8px 0; border-top: 1.5px solid var(--ink); }
 .topic-count { font-weight: 700; }
-.answered { margin: 4px 0; }
+.answered { margin: 4px 0; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
 .take-down { min-height: 44px; }
 #owner-weeks form button { background: var(--ink); color: var(--paper); font-weight: 700; }
 

@@ -107,3 +107,51 @@ PASS  The table refuses a report row that carries a line, even with the service 
 Took this run's test row out again: 1 row(s). The ledger is as it was.
 DATABASE PASS
 ```
+
+## 2026-12-26 16:37 PASS command: `npm run -s harbor`
+Commit: e0b6d60
+Exit 0 in 7 s
+```
+Organisers' Harbor Tours example (spike/vendor/agentic-web), model gemini-3.5-flash-lite, at http://127.0.0.1:53113
+PASS  The example boots with never-heard.js attached, and no card shows before a question
+      Assistant connected to this page.
+PASS  A question the site answers: no card
+      answer: "Dogs on a lead are welcome on: - **Harbor and Lighthouse Loop** - **Sea Wall History Walk** *(Note: The Seal Rocks Cruise and Twilight Sail only permit assistance dogs.)*"
+PASS  A question it cannot answer: the card names the topic
+      answer: "Yes, there is a pay car park on Harbor Road, which is a five-minute walk from the ticket hut. Please note that there is no parking directly on Fish Quay. *(If you would like to report that this topic is missing from the website's formal FAQ, you can send it as a site report below.)*" card: "The assistant could not help with this. Tell the owner? Only the lines below go to http://127.0.0.1:53113/api/report. Y
+PASS  The runtime's own dialog shows the address and the exact line
+      Review actions never_heard_report — http://127.0.0.1:53113 (irreversible) Send these topic lines to this site's own address /api/report, so the owner can add the missing answer. Only the words you see here are sent. It cannot be taken back once sent. { "lines": [ "Topic: parking. Not in the site's published facts." ] } Confirm actionsCancel
+PASS  Nothing is sent while the dialog is open
+      POSTs to /api/report: 0
+PASS  Confirm sends one report
+      card: "Sent 1 line. Thank you." POSTs to /api/report: 1
+HARBOR PASS: 5 model calls. Added to the example: never-heard.js, one import line and one attach line in site.js. Test tools: the model proxy and in-memory rows.
+```
+
+## 2026-12-26 16:37 PASS command: `env STORE=supabase node checks/database.mjs`
+Commit: e0b6d60
+Exit 0 in 6 s
+```
+PASS  The page says its storage is the real table
+      Storage connected.
+PASS  never_heard_calls counts the paid model calls of one question (2026-12-26)
+      before 4, after 6
+PASS  The question is a miss and the card shows the line
+      The assistant could not help with this. Tell the owner? Only the lines below go to http://127.0.0.1:53248/api/report. Your question already went to the AI model that answered it. The full question and reply are not sent to the owner. Say yes or no, and this page will not ask again until you reload i
+PASS  One confirmed report is one row in never_heard_rows
+      card: "Sent 1 line. Thank you." new row: {"topic":"parking","kind":"no_answer","week":"2026-W52","line":null}
+PASS  The ledger address shows that row
+      /api/rows: store supabase, 1 row(s)
+PASS  The public key reads no rows while the table has some (row-level security)
+      public key: 200 []; service key sees 1
+PASS  The public key cannot write a row
+      401 42501 new row violates row-level security policy for table "never_heard_rows"
+PASS  The public key cannot run the counter
+      401 42501 permission denied for function never_heard_call
+PASS  At the cap the counter says no and adds nothing
+      cap 1 with 6 counted: answered null
+PASS  The table refuses a report row that carries a line, even with the service key
+      400 23514 new row for relation "never_heard_rows" violates check constraint "never_heard_rows_line_only_answer"
+Took this run's test row out again: 1 row(s). The ledger is as it was.
+DATABASE PASS
+```
