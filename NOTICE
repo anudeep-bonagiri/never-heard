@@ -12,3 +12,11 @@ repository's Little Oven Pizza example.
 
 checks/data/questions.json holds 20 questions from the DSTC9 Track 1 data set
 (https://github.com/alexa/alexa-with-dstc9-track1-dataset), Apache License 2.0.
+
+checks/data/questions.json holds 20 questions from DSTC9 Track 1 (Apache License 2.0),
+https://github.com/alexa/alexa-with-dstc9-track1-dataset
+
+checks/data/details.json holds 20 questions from Taskmaster-1 by Bill Byrne, Karthik
+Krishnamoorthi, Chinnadhurai Sankar, Arvind Neelakantan, Amit Dubey, Kyu-Young Kim and Andy
+Cedilnik, Google LLC (Creative Commons Attribution 4.0), taken word for word from the
+pizza-ordering dialogues, https://github.com/google-research-datasets/Taskmaster

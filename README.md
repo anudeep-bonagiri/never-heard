@@ -132,6 +132,8 @@ Two limits of that run. With no `facts` and no `pageText`, the dogs answer was f
 
 `site/runtime/` is the reference browser runtime from https://github.com/cognizant-ai-labs/agentic-web, under its Apache 2.0 licence. The code is unchanged. One email address was taken out of a licence comment. The sample shop facts come from that repo's Little Oven Pizza example. It is not a real business.
 
+The test questions come from DSTC9 Track 1 (Apache 2.0) and Taskmaster-1 (Google, CC BY 4.0). `NOTICE` has the full credit.
+
 ## Licence
 
 Apache License, Version 2.0. The full text is in `LICENSE`, and `NOTICE` names what comes from the organisers' repo.
