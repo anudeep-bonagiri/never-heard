@@ -159,3 +159,25 @@ PASS  The table refuses a report row that carries a line, even with the service 
 Took this run's test row out again: 1 row(s). The ledger is as it was.
 DATABASE PASS
 ```
+
+## 2026-12-26 17:09 PASS command: `npm run -s harbor`
+Commit: 37d9440
+Exit 0 in 7 s
+```
+Organisers' Harbor Tours example (spike/vendor/agentic-web), model gemini-3.5-flash-lite, at http://127.0.0.1:52387
+PASS  The example boots with never-heard.js attached, and no card shows before a question
+      Assistant connected to this page.
+PASS  The site's own files cover dogs and never mention wifi
+      dog: 29 times, wifi or internet: 0
+PASS  A question the site answers: no card
+      answer: "The following trips welcome dogs (on a lead): * **Harbor and Lighthouse Loop** * **Sea Wall History Walk** Assistance dogs are also welcome on all other trips (Seal Rocks Cruise and Twilight Sail)."
+PASS  A question the site does not answer: the card names the topic
+      answer: "I do not know whether there is wifi on the boat; that information is not mentioned on the site." card: "The assistant could not help with this. Tell the owner? Only the lines below go to http://127.0.0.1:52387/api/report. Your question already went to the AI model that answered it. The full question and reply are not sent to the owner. Say yes or no, and this page will not ask again until you reload it. Topi
+PASS  The runtime's own dialog shows the address and the exact line
+      Review actions never_heard_report — http://127.0.0.1:52387 (irreversible) Send these topic lines to this site's own address /api/report, so the owner can add the missing answer. Only the words you see here are sent. It cannot be taken back once sent. { "lines": [ "Topic: wifi. No answer found." ] } Confirm actionsCancel
+PASS  Nothing is sent while the dialog is open
+      POSTs to /api/report: 0
+PASS  Confirm sends one report
+      card: "Sent 1 line. Thank you." POSTs to /api/report: 1
+HARBOR PASS: 5 model calls. Added to the example: never-heard.js, one import line and one attach line in site.js. Test tools: the model proxy and in-memory rows.
+```
