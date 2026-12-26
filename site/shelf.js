@@ -100,7 +100,7 @@ export function initShelf({ scene, shelf, slip, mount, tag, spare, says, askButt
   }
 
   function celebrate(jar) {
-    say("A new jar. The next visitor gets the answer.", "happy");
+    say("A new jar. Ask again and get the answer.", "happy");
     if (!still()) {
       jar.closest(".shelf-wrap").scrollIntoView({ block: "nearest", behavior: "smooth" });
       for (const other of shelf.querySelectorAll(".jar:not(.drop)")) other.classList.add("shake");

@@ -148,8 +148,9 @@ try {
     if (ev.kind !== "run") return;
     if (ev.phase === "start") { status.textContent = "Asking the assistant…"; shelf.say("", "asking"); }
     if (ev.phase === "end") {
-      // Spare repeats the reply that is in the chat below, so it can be read beside the shelf.
-      const said = [...app.querySelectorAll("#ns-msgs .ns-msg.bot:not(.ns-turn-status)")].pop()?.textContent.trim() || String(ev.answerPreview || "").trim();
+      // Spare repeats the reply, so it can be read beside the shelf. It comes from the event: the
+      // chat below draws the reply a moment later, so its last message is still the one before.
+      const said = String(ev.answerPreview || "").trim();
       if (ev.status !== "error" && said) shelf.say(`Assistant: ${said.length > 150 ? `${said.slice(0, 150)}…` : said}`, "");
       else shelf.setMood("");
     }
