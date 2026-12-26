@@ -4,8 +4,9 @@ Copyright 2026 Anudeep Bonagiri
 Licensed under the Apache License, Version 2.0. See LICENSE.
 
 This project includes the reference browser runtime from
-https://github.com/cognizant-ai-labs/agentic-web in site/runtime/, unchanged,
-under the Apache License, Version 2.0. Its licence text is in
+https://github.com/cognizant-ai-labs/agentic-web in site/runtime/, under the
+Apache License, Version 2.0. The code is unchanged. One email address was taken
+out of a licence comment in site/runtime/generated/agent-runner.bundle.js. Its licence text is in
 site/runtime/LICENSE.txt. The sample shop facts in site/ come from that
 repository's Little Oven Pizza example.
 
