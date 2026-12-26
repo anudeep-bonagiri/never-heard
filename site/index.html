@@ -3,44 +3,72 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#F3E6C6">
     <base href="./">
     <title>Never Heard: learn what your site's agent could not answer</title>
+    <link rel="preload" href="fonts/familjen-grotesk-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="styles.css">
     <script type="module" src="site.js"></script>
   </head>
   <body>
-    <header>
-      <h1>Never Heard</h1>
-      <details class="wide-open">
-        <summary>How it works</summary>
-        <p>Your site's agent runs in the visitor's browser, so you never see what it could not answer. Never Heard is one file. It spots a miss in page code, asks the visitor once, and sends only the topic lines they approve.</p>
-      </details>
-      <p><a href="ledger.html">Public ledger</a><span class="wide">: every row this site has ever stored</span></p>
-    </header>
-    <main class="panes">
-      <section class="pane" aria-labelledby="visitor-heading">
-        <div class="first">
-        <h2 id="visitor-heading">Ask the shop's assistant</h2>
-        <p class="label">Sample shop, not a real business.<span class="wide"> Little Oven Pizza, Marrow Point, from the organisers' examples.</span></p>
-        <p class="tries"><button type="button" class="try main">Do you have parking?</button> <button type="button" class="try">Which pizzas are vegan?</button> <button type="button" class="try">Can I bring my dog?</button></p>
-        <p id="assistant-status" role="status">Connecting the assistant…</p>
-        <details class="wide-open">
-          <summary>Shop facts</summary>
-          <div id="shop-facts"></div>
-        </details>
+    <main>
+      <div class="first" id="scene" data-state="idle">
+        <header class="top">
+          <strong class="brand">Never Heard</strong>
+          <span class="sample">Sample shop, not a real business</span>
+          <a href="ledger.html">Ledger</a>
+        </header>
+        <div class="sign">
+          <h1>See the gap your agent had nothing for</h1>
+          <p>A visitor tags the empty spot. You fill it in one line.</p>
+        </div>
         <div id="never-heard-mount"></div>
+        <!-- The counter comes before the shelf in the page so the question is the first stop for a keyboard. It is drawn under the shelf. -->
+        <div class="counter">
+          <div class="talk">
+            <div class="spare" id="spare" aria-hidden="true">
+              <svg viewBox="30 36 190 198" xmlns="http://www.w3.org/2000/svg" focusable="false">
+                <rect x="88" y="196" width="12" height="26" fill="#2A1C12"/><rect x="138" y="196" width="12" height="26" fill="#2A1C12"/>
+                <ellipse cx="90" cy="224" rx="16" ry="7" fill="#2A1C12"/><ellipse cx="148" cy="224" rx="16" ry="7" fill="#2A1C12"/>
+                <path d="M62 138 Q40 148 38 172" fill="none" stroke="#2A1C12" stroke-width="7" stroke-linecap="round"/>
+                <rect x="60" y="68" width="118" height="132" rx="22" fill="#FBF4E0" stroke="#2A1C12" stroke-width="6"/>
+                <rect x="68" y="42" width="102" height="28" rx="6" fill="#2A1C12"/>
+                <rect x="72" y="84" width="8" height="50" rx="4" fill="#E3D2A8"/>
+                <rect x="84" y="144" width="72" height="36" fill="#E3D2A8" stroke="#2A1C12" stroke-width="3"/>
+                <g class="eyes"><circle cx="102" cy="106" r="9" fill="#2A1C12"/><circle cx="140" cy="106" r="9" fill="#2A1C12"/><circle cx="105" cy="103" r="3" fill="#FBF4E0"/><circle cx="143" cy="103" r="3" fill="#FBF4E0"/></g>
+                <g class="mouth"><ellipse cx="121" cy="127" rx="7" ry="6" fill="#2A1C12"/></g>
+                <g class="limb"><path d="M178 134 Q200 126 206 100" fill="none" stroke="#2A1C12" stroke-width="7" stroke-linecap="round"/><circle cx="206" cy="100" r="7" fill="#2A1C12"/></g>
+              </svg>
+            </div>
+            <div class="bubble">
+              <p id="assistant-status" role="status">Connecting the assistant…</p>
+              <p id="spare-says" role="status"></p>
+            </div>
+          </div>
+          <div class="asks">
+            <button type="button" class="try main">Do you have parking?</button>
+            <button type="button" id="tag-gap" class="tag" aria-describedby="spare-says">Tag the gap</button>
+          </div>
         </div>
-        <div id="agent-app">
-          <div data-ns-slot="header"></div>
-          <details class="assistant-settings">
-            <summary>⚙ AI model settings</summary>
-            <div data-ns-slot="settings"></div>
-          </details>
-          <div data-ns-slot="chat"></div>
-          <div data-ns-slot="agents" hidden></div>
+        <div class="shelf-wrap">
+          <ul id="shelf" class="shelf" aria-label="What the shop's assistant can answer. Press a jar to read it."></ul>
+          <div id="slip" class="slip" role="status" hidden></div>
         </div>
-      </section>
-      <section class="pane" aria-labelledby="owner-heading">
+      </div>
+
+      <div id="agent-app">
+        <div data-ns-slot="chat"></div>
+        <div data-ns-slot="header"></div>
+        <details class="assistant-settings">
+          <summary>⚙ AI model settings</summary>
+          <div data-ns-slot="settings"></div>
+        </details>
+        <div data-ns-slot="agents" hidden></div>
+      </div>
+
+      <p class="tries" id="more-tries"><button type="button" class="try">Which pizzas are vegan?</button> <button type="button" class="try">Can I bring my dog?</button></p>
+
+      <section class="owner" id="owner" aria-labelledby="owner-heading">
         <h2 id="owner-heading">Owner: what visitors could not get answered</h2>
         <p id="store-status" class="label" role="status">Checking storage…</p>
         <p id="owner-mode" class="label" role="status"></p>
@@ -52,6 +80,20 @@
             <button>Use token in this tab</button>
           </form>
         </details>
+      </section>
+
+      <section class="below">
+        <details>
+          <summary>How it works</summary>
+          <p>Your site's agent runs in the visitor's browser, so you never see what it could not answer. Never Heard is one file. It spots a miss in page code, asks the visitor once, and sends only the topic lines they approve.</p>
+          <p>Every jar on the shelf is one fact the shop has published. A bare spot is a question this visit could not get answered. The <a href="ledger.html">public ledger</a> shows every row this site has ever stored.</p>
+        </details>
+        <details>
+          <summary>Shop facts</summary>
+          <p>Sample shop, not a real business. Little Oven Pizza, Marrow Point, from the organisers' examples.</p>
+          <div id="shop-facts"></div>
+        </details>
+        <p class="credit">Type: Familjen Grotesk, SIL Open Font License 1.1. <a href="fonts/familjen-grotesk-LICENSE.txt">Licence</a>. Drawings made for this page.</p>
       </section>
     </main>
   </body>

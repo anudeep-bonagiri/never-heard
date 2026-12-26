@@ -3,6 +3,7 @@
 import { attach } from "./never-heard.js";
 import { loadRows, renderOwner, tabAnswers, TOKEN_KEY } from "./owner.js";
 import { FACTS, setOwnerLines, shopFacts } from "./shop-facts.js";
+import { initShelf } from "./shelf.js";
 
 const status = document.querySelector("#assistant-status");
 const ownerRoot = document.querySelector("#owner-weeks");
@@ -11,8 +12,37 @@ const ownerMode = document.querySelector("#owner-mode");
 const base = new URL("./", import.meta.url).href;
 let engine = null;
 
-// On a wide screen the long text is open. On a phone it stays folded, so the first screen is short.
-if (matchMedia("(min-width: 801px)").matches) for (const details of document.querySelectorAll("details.wide-open")) details.open = true;
+// On a wide screen the owner's list hangs beside the shelf and the other two questions sit on
+// the counter. On a phone both come after the chat, so the first screen stays short.
+const wideScreen = matchMedia("(min-width: 900px)");
+const scene = document.querySelector("#scene");
+const ownerPane = document.querySelector("#owner");
+const moreTries = document.querySelector("#more-tries");
+function place() {
+  if (wideScreen.matches) { scene.append(ownerPane); scene.querySelector(".asks").append(moreTries); }
+  else document.querySelector("#agent-app").after(moreTries, ownerPane);
+}
+place();
+wideScreen.addEventListener("change", place);
+
+// The shelf: one jar per fact, a bare spot per miss this visit, a new jar per owner's line.
+const shelf = initShelf({
+  scene,
+  shelf: document.querySelector("#shelf"),
+  slip: document.querySelector("#slip"),
+  mount: document.querySelector("#never-heard-mount"),
+  tag: document.querySelector("#tag-gap"),
+  spare: document.querySelector("#spare"),
+  says: document.querySelector("#spare-says"),
+  askButton: document.querySelector("button.try.main"),
+  // A tagged spot leads to the owner's box for that topic.
+  onFill: (topic) => {
+    const item = [...ownerRoot.querySelectorAll("li")].find((li) => li.textContent.startsWith(`${topic}:`));
+    const field = item?.querySelector("input") || ownerPane;
+    field.scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+    field.focus({ preventScroll: true });
+  },
+});
 
 const hasToken = () => { try { return !!sessionStorage.getItem(TOKEN_KEY); } catch { return false; } };
 function showOwnerMode() {
@@ -42,6 +72,7 @@ document.querySelector("#shop-facts").replaceChildren(...factLines.map((line) =>
 async function refreshAgent() {
   const published = (await loadRows()).rows?.filter((row) => row.kind === "answer" && row.line) || [];
   setOwnerLines([...published, ...tabAnswers()]);
+  shelf.render();
   if (window.__neverHeard) window.__neverHeard.state.corpus = null;
   const network = engine?.top?.network;
   if (!network) return;
@@ -84,12 +115,14 @@ try {
   const app = document.querySelector("#agent-app");
   // The runtime opens its key settings when no key is saved. On a phone that fills the
   // first screen, so they start folded there and open when a question needs them.
-  if (!matchMedia("(min-width: 801px)").matches) app.querySelector("details.assistant-settings").open = false;
+  app.querySelector("details.assistant-settings").open = needsKey();
   // One plain line whenever a question gets no answer. No card follows: a failed run is not a miss.
   const noKey = () => {
     if (!needsKey()) return false;
     status.textContent = "The assistant could not answer: it has no AI provider key. Add one in AI model settings.";
-    app.querySelector("details.assistant-settings").open = true;
+    const settings = app.querySelector("details.assistant-settings");
+    settings.open = true;
+    settings.scrollIntoView({ block: "nearest" });
     return true;
   };
   const typed = () => !!app.querySelector("#ns-input")?.value.trim();
@@ -98,7 +131,13 @@ try {
   booted.trace.addEventListener("event", (event) => {
     const ev = event.detail;
     if (ev.kind !== "run") return;
-    if (ev.phase === "start") status.textContent = "Asking the assistant…";
+    if (ev.phase === "start") { status.textContent = "Asking the assistant…"; shelf.say("", "asking"); }
+    if (ev.phase === "end") {
+      // Spare repeats the reply that is in the chat below, so it can be read beside the shelf.
+      const said = [...app.querySelectorAll("#ns-msgs .ns-msg.bot:not(.ns-turn-status)")].pop()?.textContent.trim() || String(ev.answerPreview || "").trim();
+      if (ev.status !== "error" && said) shelf.say(`Assistant: ${said.length > 150 ? `${said.slice(0, 150)}…` : said}`, "");
+      else shelf.setMood("");
+    }
     if (ev.phase === "end") status.textContent = ev.status === "error"
       ? `The assistant could not answer. ${engine.publisherFundedLLM && ev.error ? String(ev.error).slice(0, 200) : "The AI model did not reply. Try again in a minute, or check the key in AI model settings."}`
       : !String(ev.answerPreview || "").trim()
@@ -114,8 +153,6 @@ try {
       input.value = button.textContent;
       if (noKey()) return;
       app.querySelector("#ns-send")?.click();
-      // On a phone the chat is below the first screen, so bring the reply into view.
-      input.scrollIntoView({ block: "center", behavior: "smooth" });
     });
   }
 } catch (error) {
