@@ -59,3 +59,23 @@ Exit 0 in 14 s
 ```
 PASS check_site.mjs Result PASS, N10 grounded PASS, P3 agents call it PASS, P4 asks before irreversible PASS. Real model, 2 requests, called get_shop_facts, and page code showed "Topic: parking. No answer found."
 ```
+
+## 2026-12-26 16:07 PASS command: `npm run -s harbor`
+Commit: e828bf0
+Exit 0 in 6 s
+```
+Organisers' Harbor Tours example (spike/vendor/agentic-web), model gemini-3.5-flash-lite, at http://127.0.0.1:63028
+PASS  The example boots with never-heard.js attached, and no card shows before a question
+      Assistant connected to this page.
+PASS  A question the site answers: no card
+      answer: "The following trips welcome dogs on a lead: * **Harbor and Lighthouse Loop** * **Sea Wall History Walk** *(Note: The Seal Rocks Cruise and Twilight Sail only welcome assistance dogs.)*"
+PASS  A question it cannot answer: the card names the topic
+      answer: "There is no parking on Fish Quay itself, but there is a pay car park on Harbor Road, which is a five-minute walk from the ticket hut." card: "The assistant could not help with this. Tell the owner? Only the lines below go to http://127.0.0.1:63028/api/report. Your question already went to the AI model that answered it. The full question and reply are not sent to the owner. You will be asked once per visit. T
+PASS  The runtime's own dialog shows the address and the exact line
+      Review actions never_heard_report — http://127.0.0.1:63028 (irreversible) Send these topic lines to this site's own address /api/report, so the owner can add the missing answer. Only the words you see here are sent. It cannot be taken back once sent. { "lines": [ "Topic: parking. Not in the site's published facts." ] } Confirm actionsCancel
+PASS  Nothing is sent while the dialog is open
+      POSTs to /api/report: 0
+PASS  Confirm sends one report
+      card: "Sent 1 line. Thank you." POSTs to /api/report: 1
+HARBOR PASS: 5 model calls. Added to the example: never-heard.js, one import line and one attach line in site.js. Test tools: the model proxy and in-memory rows.
+```
