@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { readFileSync } from "node:fs";
 import { Readable } from "node:stream";
+delete process.env.SUPABASE_URL;   // the shell may carry the real one
 const { clearLimits } = await import("../api/_http.js");
 const ask = (await import("../api/ask/chat/completions.js")).default;
 const network = JSON.parse(readFileSync(new URL("../site/network.base.json", import.meta.url), "utf8"));
