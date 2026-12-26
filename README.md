@@ -1,6 +1,6 @@
 # Never Heard
 
-For small site owners: learn what your agent could not answer, with the visitor's yes and no transcripts.
+For small site owners: learn what your agent could not answer, only when the visitor says yes, and without the chat.
 
 On the open agentic web the agent runs in the visitor's browser, so the owner sees nothing. Never Heard is one file, [`site/never-heard.js`](site/never-heard.js), that a conforming site adds next to the reference runtime.
 
@@ -54,14 +54,14 @@ The status line says so in one sentence: no key on this copy of the site, too ma
 
 ## How well it works
 
-`npm run score` asks 20 questions through the real page on the real model, each in a fresh visit. People wrote the questions, for restaurants, in the DSTC9 Track 1 set. `scripts/draw-questions.mjs` picks them by a fixed rule, and they were committed before the first run. The one run, on 2026-12-26, is in `docs/score.json`.
+`npm run score` asks 20 questions through the real page on the real model, each in a fresh visit. People wrote the questions, for restaurants, in the DSTC9 Track 1 set. `scripts/draw-questions.mjs` picks them by a fixed rule, not by hand. The one run, on 2026-12-26, is in `docs/score.json`.
 
 | | Gaps caught | False alarms |
 |---|---|---|
 | Never Heard | 10 of 10 | 0 of 10 |
 | Trust the model's own "I do not know" | 10 of 10 | 0 of 10 |
 
-The two tie because the shop's instructions tell the model to say exactly "I do not know", and this model did so on every gap, so the second kind of miss was never needed here. The 10 answerable questions cover five subjects, two each. The unit tests cover it with made-up answers. Without Never Heard the owner learns of 0 of the 10. With it, of all 10 when the visitor says yes: 7 under the right topic, "happy hour" under "hours", and 2 as "other". It is a small test on one sample shop.
+The two tie because the shop's instructions tell the model to say exactly "I do not know", and this model did so on every gap, so the second kind of miss was never needed here. The 10 answerable questions cover five subjects, two each. The unit tests cover it with made-up answers, and it fired once on a real model, on another site (see "Add it to your site"). Without Never Heard the owner learns of 0 of the 10. With it, of all 10 when the visitor says yes: 7 under the right topic, "happy hour" under "hours", and 2 as "other". It is a small test on one sample shop.
 
 ## Known gaps in the miss check
 
@@ -70,7 +70,7 @@ The two tie because the shop's instructions tell the model to say exactly "I do 
 
 ## Storage
 
-Rows live in one Supabase table, `never_heard_rows` (`supabase/schema.sql`). A second table, `never_heard_calls`, holds a date and how many model calls the site paid for that day. Only the site's functions can write to them: the public key is refused by row-level security. `npm run dev` keeps rows in memory instead, so a test never writes to the public ledger. `STORE=supabase npm run dev` uses the table.
+Rows live in one Supabase table, `never_heard_rows` (`supabase/schema.sql`). A second table, `never_heard_calls`, holds a date and how many model calls the site paid for that day. Only the site's functions can write to them: the public key is refused by row-level security. A report fills three columns. The fourth, `line`, holds only an owner's answer, and the table refuses it on any other row. `checks/database.mjs` saw all of this on the real tables on 2026-12-26, with both keys: the day's count went up, the public key read `[]` and could not write, and its one test row was taken out again. The run is in `docs/PROOF.md`. `npm run dev` keeps rows in memory instead, so a test never writes to the public ledger. `STORE=supabase npm run dev` uses the table.
 
 ## Run it
 
@@ -88,6 +88,7 @@ With your own Gemini key in `GEMINI_API_KEY`, `npm run dev` answers questions an
 - `npm run spike -- --no-key` needs the internet once. It clones https://github.com/cognizant-ai-labs/agentic-web into `spike/vendor/`.
 - Chrome is looked for at the macOS path. Anywhere else, set `CHROME_PATH` to your Chrome or Chromium binary.
 - `npm run dev` uses port 5173. Set `PORT` for another one. It reads `.env.local` if there is one.
+- The seven edge trials in `checks/` need Playwright, which is not in this repo: `npx playwright install chrome`, then `PLAYWRIGHT=<path to the playwright package> BASE_URL=http://localhost:5173/ node checks/edges.mjs`.
 - `npm run spike -- --no-key` and `npm run e2e` drive the page with test answers, not a real model. With no key set, a question on the page gets one plain line that says so. You can also paste your own Otari key in the page's key box.
 
 ## Add it to your site
@@ -98,7 +99,15 @@ const booted = await boot("#agent-app", { originUrl });   // the reference runti
 attach(booted, { endpoint: "/api/report", facts: () => JSON.stringify(yourFacts()) });
 ```
 
-`facts` returns what your agent answers from. Leave it out and Never Heard reads the published network file, without its sample questions. The endpoint must be on your own origin. `api/report.js` and `supabase/schema.sql` are the server side.
+`facts` returns what your agent answers from. If the facts are on the page, pass `pageText: () => document.querySelector("main").innerText` instead. With neither, Never Heard reads only the published network file, without its sample questions. The endpoint must be on your own origin. `api/report.js` and `supabase/schema.sql` are the server side.
+
+It also ran on a site it was not written for. `npm run harbor` copies the organisers' Harbor Tours example, adds this file and two lines to its `site.js` (the import and `attach` with `pageText`), and asks two questions on Gemini. The run of 2026-12-26 is in `docs/PROOF.md`:
+
+- "Which trips welcome dogs?" got a good answer and no card.
+- "Do you have parking at the quay?" That site says nothing about parking. The model made up a car park, and the card said "Topic: parking. Not in the site's published facts." This is the second kind of miss, on a real model.
+- The runtime's own dialog showed the address and that line, nothing was sent while it was open, and Confirm sent one report.
+
+Two limits of that run. With no `facts` and no `pageText`, the dogs answer was flagged by mistake, because that site's facts come from site actions and are not in its network file. And the example expects a visitor's Otari key, so the script points its router at Gemini through a small test proxy. It needs `GEMINI_API_KEY` and the clone that `npm run spike -- --no-key` makes.
 
 ## Credits
 
