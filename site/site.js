@@ -1,8 +1,8 @@
 // Boots the reference runtime on the visitor pane, attaches Never Heard, and keeps the
 // owner pane in step.
-import { attach } from "./never-heard.js";
+import { attach, currentAnswers } from "./never-heard.js";
 import { loadRows, renderOwner, tabAnswers, TOKEN_KEY } from "./owner.js";
-import { FACTS, setOwnerLines, shopFacts } from "./shop-facts.js";
+import { FACTS, factsText, setOwnerLines } from "./shop-facts.js";
 import { initShelf } from "./shelf.js";
 
 const status = document.querySelector("#assistant-status");
@@ -73,8 +73,7 @@ document.querySelector("#shop-facts").replaceChildren(...factLines.map((line) =>
 // published network is not touched. get_shop_facts returns the lines, and the front agent's
 // instructions carry them in the form api/network.js uses.
 async function readOwnerLines() {
-  const published = (await loadRows()).rows?.filter((row) => row.kind === "answer" && row.line) || [];
-  setOwnerLines([...published, ...tabAnswers()]);
+  setOwnerLines(currentAnswers([...((await loadRows()).rows || []), ...tabAnswers()]));
   shelf.render();
 }
 async function refreshAgent() {
@@ -86,7 +85,7 @@ async function refreshAgent() {
   const fresh = await (await fetch("/api/network", { cache: "no-store" })).json();
   const mine = tabAnswers().map((row) => `- About ${row.topic}: ${row.line}`).join("\n");
   network.getAgentSpec(front).instructions = fresh.tools.find((tool) => tool.name === front).instructions
-    + (mine ? `\nFacts the owner added later. Treat them like the facts above:\n${mine}\n` : "");
+    + (mine ? `\nFacts the owner added later. Treat them like the facts above. Where an earlier line about the same subject differs, these are right:\n${mine}\n` : "");
 }
 
 async function refreshOwner() {
@@ -134,7 +133,7 @@ try {
   window.__neverHeard = attach(booted, {
     endpoint: new URL("api/report", base).href,
     mount: document.querySelector("#never-heard-mount"),
-    facts: () => JSON.stringify(shopFacts()), // what get_shop_facts returns, word for word
+    facts: factsText, // the facts get_shop_facts returns, as plain text
   });
 
   const app = document.querySelector("#agent-app");

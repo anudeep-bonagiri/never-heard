@@ -32,6 +32,17 @@ try {
   console.log("runtime dialog:", JSON.stringify(dialog.replace(/\s+/g, " ")));
   assert.ok(dialog.includes(origin) && dialog.includes("Topic: parking. No answer found.") && !dialog.includes("dog"));
   assert.equal((await rows()).length, 0, "nothing stored before the visitor confirms");
+  // Cancel there sends nothing and keeps the lines, so the visitor can think again.
+  await page(click("Cancel", "document.querySelector('dialog')"));
+  await sleep(300);
+  assert.equal((await rows()).length, 0);
+  assert.match(await card(), /Topic: parking\. No answer found\.[\s\S]*Nothing was sent\. Your lines are still here\./);
+  // Nine topics: the card holds the eight a report can carry.
+  await page("(async () => { for (const q of ['wifi', 'halal food', 'kosher food', 'catering', 'jobs', 'toilets', 'smoking', 'refunds']) await __neverHeard.check('Do you have ' + q + '?', 'I do not know.'); })()");
+  assert.equal(await page("document.querySelectorAll('.never-heard-card li').length"), 8);
+  for (let i = 0; i < 7; i++) await page("document.querySelector('.never-heard-card li:last-child button').click()");
+  await page(click("Review and send"));
+  await sleep(300);
   await page(click("Confirm actions", "document.querySelector('dialog')"));
   await sleep(500);
   assert.deepEqual((await rows()).map((r) => [r.topic, r.kind, r.line]), [["parking", "no_answer", null]]);
@@ -53,10 +64,20 @@ try {
   await addAnswer("Enter the car park from Tanner Lane.");
   await sleep(800);
   assert.ok((await published()).includes("About parking: Enter the car park from Tanner Lane."));
+  // A second line corrects the first, here and in the published network. Remove takes it down.
+  await addAnswer("There is no parking.");
+  await sleep(800);
+  assert.ok((await published()).includes("There is no parking.") && !(await published()).includes("Tanner Lane"));
+  assert.equal(await page("[...document.querySelectorAll('.jar.added')].length"), 1, "one jar per topic");
+  await page("document.querySelector('.take-down').click()");
+  await sleep(800);
+  assert.ok(!(await published()).includes("There is no parking."));
+  await addAnswer("Enter the car park from Tanner Lane.");
+  await sleep(800);
   console.log("owner after answer:", JSON.stringify(await page("document.querySelector('#owner-weeks').innerText")));
   const ledger = await open("/ledger.html", "document.querySelectorAll('#ledger-rows tr').length > 0");
   console.log("ledger:", JSON.stringify(await ledger("document.querySelector('main').innerText")));
-  assert.equal(await ledger("document.querySelectorAll('#ledger-rows tr').length"), 2);
+  assert.equal(await ledger("document.querySelectorAll('#ledger-rows tr').length"), 5, "the ledger keeps every change");
   console.log("E2E PASS");
 } catch (error) {
   failed = true;

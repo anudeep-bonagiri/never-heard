@@ -148,6 +148,7 @@ dialog { font-family: "Familjen Grotesk", system-ui, sans-serif !important; colo
 #owner-weeks li { padding: 8px 0; border-top: 1.5px solid var(--ink); }
 .topic-count { font-weight: 700; }
 .answered { margin: 4px 0; }
+.take-down { min-height: 44px; }
 #owner-weeks form button { background: var(--ink); color: var(--paper); font-weight: 700; }
 
 .below { padding: 0 12px 40px; max-width: 760px; }
