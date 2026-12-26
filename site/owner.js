@@ -38,13 +38,14 @@ export function byWeek(rows) {
 export async function renderOwner(root, status, onAnswer) {
   const data = await loadRows();
   status.textContent = STORE_TEXT[data.store] || STORE_TEXT.none;
+  const store = data.store || "none";
   root.replaceChildren();
   const weeks = byWeek(data.rows || []);
   if (!weeks.length) {
     const empty = document.createElement("p");
     empty.textContent = "No misses flagged yet. Ask about parking to make one.";
     root.append(empty);
-    return;
+    return store;
   }
   for (const { week, topics } of weeks) {
     const heading = document.createElement("h3");
@@ -107,4 +108,5 @@ export async function renderOwner(root, status, onAnswer) {
     }
     root.append(heading, list);
   }
+  return store;
 }

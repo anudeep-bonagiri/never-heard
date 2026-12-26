@@ -11,6 +11,10 @@ const storeStatus = document.querySelector("#store-status");
 const ownerMode = document.querySelector("#owner-mode");
 const base = new URL("./", import.meta.url).href;
 let engine = null;
+// Said once, in the bubble, when this copy of the site has no storage or no model key.
+let offline = false;
+const OFFLINE = "This demo is offline right now.";
+const ready = () => (offline ? OFFLINE : "Assistant ready.");
 
 // On a wide screen the owner's list has its own column beside the shelf. On a phone it comes
 // after the chat, so the first screen stays short.
@@ -47,7 +51,7 @@ const hasToken = () => { try { return !!sessionStorage.getItem(TOKEN_KEY); } cat
 function showOwnerMode() {
   ownerMode.textContent = hasToken()
     ? "Owner token set in this tab. An answer you add is live for every visitor, if the site accepts the token."
-    : "Demo: an answer you add stays in this tab only.";
+    : offline ? "" : "Try it: your answer stays in this tab. A real owner's token makes it live for every visitor.";
 }
 document.querySelector("#owner-token-form").addEventListener("submit", (event) => {
   event.preventDefault();
@@ -90,10 +94,16 @@ async function refreshOwner() {
     showOwnerMode();
     // The link to the public ledger carries its row count.
     loadRows().then((data) => { if (Array.isArray(data.rows)) document.querySelector("#ledger-link").textContent = `Ledger (${data.rows.length})`; }).catch(() => {});
-    await renderOwner(ownerRoot, storeStatus, async () => {
+    const store = await renderOwner(ownerRoot, storeStatus, async () => {
       await refreshAgent();
       await refreshOwner();
     });
+    if (store === "none" && !offline) {
+      offline = true;
+      storeStatus.textContent = "";
+      showOwnerMode();
+      if (/ready/i.test(status.textContent)) status.textContent = OFFLINE;
+    }
   } catch (error) {
     storeStatus.textContent = "Could not reach this site's storage function.";
     console.error(error);
@@ -120,7 +130,7 @@ try {
   const booted = await boot("#agent-app", { originUrl: base, sandboxWorkerUrl: new URL("runtime/sandbox-worker.js", base).href });
   engine = booted.engine;
   window.__engine = engine; // for the checks in scripts/ and checks/
-  status.textContent = needsKey() ? NEEDS_KEY : "Assistant ready.";
+  status.textContent = needsKey() ? NEEDS_KEY : ready();
   window.__neverHeard = attach(booted, {
     endpoint: new URL("api/report", base).href,
     mount: document.querySelector("#never-heard-mount"),
@@ -155,10 +165,10 @@ try {
       else shelf.setMood("");
     }
     if (ev.phase === "end") status.textContent = ev.status === "error"
-      ? `The assistant could not answer. ${engine.publisherFundedLLM && ev.error ? (/router|CORS|HTTP/.test(ev.error) ? "The AI model could not be reached. Check your connection and ask again." : String(ev.error).slice(0, 200)) : "The AI model did not reply. Try again in a minute, or check the key in AI model settings."}`
+      ? `The assistant could not answer. ${engine.publisherFundedLLM && ev.error ? (/no model key/.test(ev.error) ? `${OFFLINE} To ask anyway, add your own key in AI model settings.` : /router|CORS|HTTP/.test(ev.error) ? "The AI model could not be reached. Check your connection and ask again." : String(ev.error).slice(0, 200)) : "The AI model did not reply. Try again in a minute, or check the key in AI model settings."}`
       : !String(ev.answerPreview || "").trim()
         ? "The assistant could not answer. The AI model sent back an empty reply. Try again."
-        : "Assistant ready.";
+        : ready();
   });
 
   askNow = (question) => {
