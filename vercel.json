@@ -33,6 +33,9 @@
   "functions": {
     "api/network.js": {
       "includeFiles": "site/network.base.json"
+    },
+    "api/ask/chat/completions.js": {
+      "includeFiles": "site/network.base.json"
     }
   },
   "rewrites": [

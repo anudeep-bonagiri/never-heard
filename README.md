@@ -6,7 +6,10 @@ On the open agentic web the agent runs in the visitor's browser, so the owner se
 
 ## What runs today
 
-- Page code, not the model, spots a miss. Two kinds: the agent said it did not know, or half or more of the question's subject words appear nowhere in the site's published network and page text.
+- The shop's agent reads its facts from one site action, `get_shop_facts` (`site/site-actions.js`). The page shows the same facts, and the miss check reads the same words.
+- Page code, not the model, spots a miss. Two kinds: the agent said it did not know, or half or more of the question's subject words appear nowhere in those facts and the answer's own words do not stand on them either.
+- A visitor needs no key. The site pays: the runtime calls `/api/ask` on the site's own origin, and that function adds the site's key and asks Gemini (`gemini-3.5-flash-lite`, Google's OpenAI-style address). A visitor's own key goes to Otari from the browser and never to `/api/ask`.
+- The organisers' full page check (`conformance/check_site.mjs --local-site`) prints `Result: PASS`. That includes N10 and P3 (an agent calls `get_shop_facts`) and P4 (the runtime asks before `never_heard_report`, which is marked irreversible).
 - Once per visit a card lists the topic lines. The visitor can remove any line or say no.
 - "Review and send" hands the lines to the runtime as a site action marked irreversible. The runtime's own dialog shows the destination and the exact lines. Nothing is sent before the visitor confirms there.
 - A topic is one name from a list in `site/never-heard.js` (`TOPICS`), such as parking or gluten-free. A subject the list does not name is counted as "other".
@@ -17,6 +20,7 @@ On the open agentic web the agent runs in the visitor's browser, so the owner se
 ## What a stranger cannot do
 
 - Add a shared answer. `/api/answer` needs the `OWNER_TOKEN` header. With no token set on the server, it refuses everyone. On the demo page, an answer typed without the token stays in that tab's memory. It is not sent, and this tab's agent is the only one that gets it.
+- Spend the site's key freely. `/api/ask` answers only requests that start with this site's own agent instructions, picks the model itself, caps a reply at 400 tokens and a request at 60 KB, and allows 40 model calls per address, then one every 15 seconds, and 2,000 a day per function instance. It keeps and logs no request or reply. Someone can copy the instructions, so the hard stop is the spending limit on the key.
 - Flood the report address. One address gets 10 posts at once, then one every 6 seconds, then a 429. The counter lives in one function instance's memory, so it slows a flood. It is not a shared counter.
 - Put their own words in the ledger or the owner's list. The function stores a topic only if it is a name in `TOPICS`. Anything else is stored as "other". A topic is stored once per post.
 
@@ -32,21 +36,27 @@ Before the list is used, page code also leaves likely names, digits, emails and 
 
 ## When the model cannot answer
 
-The status line says so in one sentence: no key, the model did not reply, or the reply was empty. No card appears, because a failed run is not a miss.
+The status line says so in one sentence: no key on this copy of the site, too many questions, the model did not reply, or the reply was empty. No card appears, because a failed run is not a miss.
+
+## How well it works
+
+`npm run score` asks 20 questions through the real page on the real model, each in a fresh visit. People wrote the questions, for restaurants, in the DSTC9 Track 1 set. `scripts/draw-questions.mjs` picks them by a fixed rule, and they were committed before the first run. The one run, on 2026-12-26, is in `docs/score.json`.
+
+| | Gaps caught | False alarms |
+|---|---|---|
+| Never Heard | 10 of 10 | 0 of 10 |
+| Trust the model's own "I do not know" | 10 of 10 | 0 of 10 |
+
+The two tie because this model admitted every gap, so the second kind of miss was never needed here. The unit tests cover it with made-up answers. Without Never Heard the owner learns of 0 of the 10. With it, of all 10 when the visitor says yes: 7 under the right topic, "happy hour" under "hours", and 2 as "other". It is a small test on one sample shop.
 
 ## Known gaps in the miss check
 
-Found on 2026-12-25 by running `detectMiss` against `site/network.base.json`. Not fixed yet.
+- A made-up answer built mostly from the shop's own words, on a subject outside the topic list, is not flagged.
+- A subject the facts name in other words can be flagged when the model gives a vague answer.
 
-- "I don’t know." with a curly apostrophe is not read as "did not know". The straight apostrophe is.
-- The network file lists "Do you have parking?" as a sample question. So "parking" counts as a published word, and an invented answer about parking is not flagged on the demo shop.
+## Storage
 
-## Not connected yet
-
-- Supabase. Without its keys the dev server keeps rows in memory and every page says so. On Vercel without keys nothing is stored.
-- A model key. The demo page asks the visitor for their own key. Site-paid questions are not built, and the page does not offer them.
-- No real model answer has been run through the miss check yet. See docs/PROOF.md for what has been run.
-- The site is not deployed.
+Rows live in one Supabase table (`supabase/schema.sql`). Only the site's function can write to it: the public key is refused by row-level security. `npm run dev` keeps rows in memory instead, so a test never writes to the public ledger. `STORE=supabase npm run dev` uses the table.
 
 ## Run it
 
@@ -59,20 +69,22 @@ npm run e2e                 # the demo screen in headless Chrome
 npm run dev                 # http://127.0.0.1:5173/
 ```
 
-- `npm run spike` needs the internet once. It clones https://github.com/cognizant-ai-labs/agentic-web into `spike/vendor/`.
+With your own Gemini key in `GEMINI_API_KEY`, `npm run dev` answers questions and `npm run score` runs the 20 questions again.
+
+- `npm run spike -- --no-key` needs the internet once. It clones https://github.com/cognizant-ai-labs/agentic-web into `spike/vendor/`.
 - Chrome is looked for at the macOS path. Anywhere else, set `CHROME_PATH` to your Chrome or Chromium binary.
-- `npm run dev` uses port 5173. Set `PORT` for another one. With no Supabase keys it keeps rows in memory, and the page says so.
-- `npm run spike` and `npm run e2e` drive the page with test answers, not a real model. A real answer needs your own model key in the page's key box.
+- `npm run dev` uses port 5173. Set `PORT` for another one. It reads `.env.local` if there is one.
+- `npm run spike -- --no-key` and `npm run e2e` drive the page with test answers, not a real model. With no key set, a question on the page gets one plain line that says so. You can also paste your own Otari key in the page's key box.
 
 ## Add it to your site
 
 ```js
 import { attach } from "./never-heard.js";
 const booted = await boot("#agent-app", { originUrl });   // the reference runtime
-attach(booted, { endpoint: "/api/report", pageText: () => document.body.innerText });
+attach(booted, { endpoint: "/api/report", facts: () => JSON.stringify(yourFacts()) });
 ```
 
-The endpoint must be on your own origin. `api/report.js` and `supabase/schema.sql` are the server side.
+`facts` returns what your agent answers from. Leave it out and Never Heard reads the published network file, without its sample questions. The endpoint must be on your own origin. `api/report.js` and `supabase/schema.sql` are the server side.
 
 ## Credits
 

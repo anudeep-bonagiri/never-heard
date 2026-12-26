@@ -176,7 +176,7 @@ try {
     const real = JSON.parse(await page("JSON.stringify(__spike.seen.filter(e => e.kind === 'agent_result').map(e => e.text))"));
     say(!answer.startsWith("ERROR") && real.includes(answer), "A real model answer reaches page code through the trace", `${Date.now() - t0} ms; answer: ${JSON.stringify(answer.slice(0, 200))}`);
   } else {
-    say(NO_KEY_MODE ? null : false, "A real model answer reaches page code", "NOT RUN. OTARI_API_KEY is missing. Set it with `hack secret set OTARI_API_KEY`, then `hack secret env`, then `npm run spike`.");
+    say(NO_KEY_MODE ? null : false, "A real model answer reaches page code", "NOT RUN. OTARI_API_KEY is missing. Set the OTARI_API_KEY environment variable and run `npm run spike` again.");
   }
   if (results.some((r) => r.ok === false)) exitCode = 1;
 } catch (error) {

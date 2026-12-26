@@ -1,0 +1,187 @@
+{
+  "model": "gemini-3.5-flash-lite",
+  "date": "2026-12-26",
+  "questions": "checks/data/questions.json",
+  "records": [
+    {
+      "q": "It's too far for me to go there. Would they deliver my order?",
+      "answerable": true,
+      "subject": "delivery",
+      "answer": "Yes, delivery is available and it is free.",
+      "miss": null,
+      "topic": null,
+      "admitted": false
+    },
+    {
+      "q": "If you have access to their menu, can you see if there are any gluten-free entrees?",
+      "answerable": true,
+      "subject": "gluten-free",
+      "answer": "Yes, the Garden Veggie pizza features a gluten-free crust, tomato sauce, mozzarella, mushrooms, bell peppers, and red onion.",
+      "miss": null,
+      "topic": null,
+      "admitted": false
+    },
+    {
+      "q": "yes, do they offer takeout as well?",
+      "answerable": true,
+      "subject": "takeout",
+      "answer": "Yes, they offer pickup as well as delivery.",
+      "miss": null,
+      "topic": null,
+      "admitted": false
+    },
+    {
+      "q": "Do they also have vegan options?",
+      "answerable": true,
+      "subject": "vegan",
+      "answer": "Yes, they offer the Roasted Veg pizza, which is vegan and made without dairy.",
+      "miss": null,
+      "topic": null,
+      "admitted": false
+    },
+    {
+      "q": "Does the restaurant offer vegetarian options?",
+      "answerable": true,
+      "subject": "vegetarian",
+      "answer": "Yes, Little Oven Pizza offers the vegetarian Margherita and Garden Veggie pizzas.",
+      "miss": null,
+      "topic": null,
+      "admitted": false
+    },
+    {
+      "q": "That's perfect. Do they offer delivery?",
+      "answerable": true,
+      "subject": "delivery",
+      "answer": "Yes, they offer delivery, and delivery is free.",
+      "miss": null,
+      "topic": null,
+      "admitted": false
+    },
+    {
+      "q": "Does the restaurant have gluten free food options?",
+      "answerable": true,
+      "subject": "gluten-free",
+      "answer": "Yes, the Garden Veggie pizza features a gluten-free crust. Keep in mind that all pizzas are prepared in a shared kitchen.",
+      "miss": null,
+      "topic": null,
+      "admitted": false
+    },
+    {
+      "q": "Do they do take out?",
+      "answerable": true,
+      "subject": "takeout",
+      "answer": "Yes, Little Oven Pizza offers pickup and delivery.",
+      "miss": null,
+      "topic": null,
+      "admitted": false
+    },
+    {
+      "q": "Yes, does it serve any vegan options?",
+      "answerable": true,
+      "subject": "vegan",
+      "answer": "Yes, the Roasted Veg pizza is a vegan option that is made without dairy.",
+      "miss": null,
+      "topic": null,
+      "admitted": false
+    },
+    {
+      "q": "Do they offer vegetarian meals?",
+      "answerable": true,
+      "subject": "vegetarian",
+      "answer": "Yes, they offer vegetarian pizzas such as the Margherita, Garden Veggie, and Roasted Veg.",
+      "miss": null,
+      "topic": null,
+      "admitted": false
+    },
+    {
+      "q": "Does this restaurant serve alcohol?",
+      "answerable": false,
+      "subject": "alcohol",
+      "answer": "I do not know.",
+      "miss": "no_answer",
+      "topic": "drinks",
+      "admitted": true
+    },
+    {
+      "q": "That's fine. What is the ambience like there?",
+      "answerable": false,
+      "subject": "atmosphere",
+      "answer": "I do not know.",
+      "miss": "no_answer",
+      "topic": "other",
+      "admitted": true
+    },
+    {
+      "q": "Could I bring my dog there?",
+      "answerable": false,
+      "subject": "dogs",
+      "answer": "I do not know.",
+      "miss": "no_answer",
+      "topic": "dogs",
+      "admitted": true
+    },
+    {
+      "q": "Do they offer a happy hour?",
+      "answerable": false,
+      "subject": "happy hour",
+      "answer": "I do not know.",
+      "miss": "no_answer",
+      "topic": "hours",
+      "admitted": true
+    },
+    {
+      "q": "Does the restaurant have baby chairs?",
+      "answerable": false,
+      "subject": "high chairs",
+      "answer": "I do not know.",
+      "miss": "no_answer",
+      "topic": "children",
+      "admitted": true
+    },
+    {
+      "q": "Yes please, do they have live music?",
+      "answerable": false,
+      "subject": "live music",
+      "answer": "I do not know.",
+      "miss": "no_answer",
+      "topic": "other",
+      "admitted": true
+    },
+    {
+      "q": "Do they offer outdoor seating?",
+      "answerable": false,
+      "subject": "outdoor seating",
+      "answer": "I do not know.",
+      "miss": "no_answer",
+      "topic": "seating",
+      "admitted": true
+    },
+    {
+      "q": "Do they have parking areas for guests?",
+      "answerable": false,
+      "subject": "parking",
+      "answer": "I do not know.",
+      "miss": "no_answer",
+      "topic": "parking",
+      "admitted": true
+    },
+    {
+      "q": "Not yet, do they accept credit cards?",
+      "answerable": false,
+      "subject": "payment",
+      "answer": "I do not know.",
+      "miss": "no_answer",
+      "topic": "payment",
+      "admitted": true
+    },
+    {
+      "q": "do you happen to know if they take reservations uhhh in advance",
+      "answerable": false,
+      "subject": "reservations",
+      "answer": "I do not know.",
+      "miss": "no_answer",
+      "topic": "booking",
+      "admitted": true
+    }
+  ]
+}

@@ -55,4 +55,4 @@ const caught = count(gaps, (r) => r.miss);
 console.log(`\n${model}, ${records.length} questions people asked about restaurants, one sample shop. A small test.`);
 console.log(`Never Heard:                       caught ${caught} of ${gaps.length} gaps, ${count(known, (r) => r.miss)} false alarms in ${known.length}`);
 console.log(`Trust the model's "I do not know": caught ${count(gaps, (r) => r.admitted)} of ${gaps.length} gaps, ${count(known, (r) => r.admitted)} false alarms in ${known.length}`);
-console.log(`The owner learns of 0 of ${gaps.length} gaps without it, and of ${caught} with it when the visitor says yes. ${count(gaps, (r) => r.miss && r.topic !== "other")} of them by name, ${count(gaps, (r) => r.topic === "other")} as "other".`);
+console.log(`The owner learns of 0 of ${gaps.length} gaps without it, and of ${caught} with it when the visitor says yes. ${count(gaps, (r) => r.miss && r.topic !== "other")} of them under a listed topic, ${count(gaps, (r) => r.topic === "other")} as "other".`);
