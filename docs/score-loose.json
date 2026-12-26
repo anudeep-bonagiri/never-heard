@@ -1,0 +1,444 @@
+{
+  "model": "gemini-3.5-flash-lite",
+  "date": "2026-12-26",
+  "questions": "both sets, agents not told to say they do not know",
+  "records": [
+    {
+      "q": "It's too far for me to go there. Would they deliver my order?",
+      "answerable": true,
+      "subject": "delivery",
+      "answer": "Yes, Little Oven Pizza offers delivery, and delivery is free.",
+      "miss": null,
+      "topic": null,
+      "topics": [],
+      "admitted": false
+    },
+    {
+      "q": "If you have access to their menu, can you see if there are any gluten-free entrees?",
+      "answerable": true,
+      "subject": "gluten-free",
+      "answer": "The Garden Veggie pizza features a gluten-free crust and contains milk. Please note that all pizzas are prepared in a shared kitchen.",
+      "miss": null,
+      "topic": null,
+      "topics": [],
+      "admitted": false
+    },
+    {
+      "q": "yes, do they offer takeout as well?",
+      "answerable": true,
+      "subject": "takeout",
+      "answer": "Yes, they offer pickup as well as delivery.",
+      "miss": null,
+      "topic": null,
+      "topics": [],
+      "admitted": false
+    },
+    {
+      "q": "Do they also have vegan options?",
+      "answerable": true,
+      "subject": "vegan",
+      "answer": "Yes, they offer the Roasted Veg pizza, which is listed as vegan. Wheat is listed as an allergen, and all pizzas are prepared in a shared kitchen.",
+      "miss": null,
+      "topic": null,
+      "topics": [],
+      "admitted": false
+    },
+    {
+      "q": "Does the restaurant offer vegetarian options?",
+      "answerable": true,
+      "subject": "vegetarian",
+      "answer": "Yes, vegetarian options include the Margherita, Garden Veggie, and Roasted Veg pizzas.",
+      "miss": null,
+      "topic": null,
+      "topics": [],
+      "admitted": false
+    },
+    {
+      "q": "That's perfect. Do they offer delivery?",
+      "answerable": true,
+      "subject": "delivery",
+      "answer": "Yes, Little Oven Pizza offers delivery, and delivery is free. You can also choose pickup.",
+      "miss": null,
+      "topic": null,
+      "topics": [],
+      "admitted": false
+    },
+    {
+      "q": "Does the restaurant have gluten free food options?",
+      "answerable": true,
+      "subject": "gluten-free",
+      "answer": "The Garden Veggie pizza is gluten-free and lists milk as an allergen. All pizzas are prepared in a shared kitchen.",
+      "miss": null,
+      "topic": null,
+      "topics": [],
+      "admitted": false
+    },
+    {
+      "q": "Do they do take out?",
+      "answerable": true,
+      "subject": "takeout",
+      "answer": "Yes, Little Oven Pizza offers both pickup and delivery, and delivery is free.",
+      "miss": null,
+      "topic": null,
+      "topics": [],
+      "admitted": false
+    },
+    {
+      "q": "Yes, does it serve any vegan options?",
+      "answerable": true,
+      "subject": "vegan",
+      "answer": "Yes, the Roasted Veg pizza is vegan and made without dairy, with wheat listed as an allergen. Please note that the kitchen is shared.",
+      "miss": null,
+      "topic": null,
+      "topics": [],
+      "admitted": false
+    },
+    {
+      "q": "Do they offer vegetarian meals?",
+      "answerable": true,
+      "subject": "vegetarian",
+      "answer": "Yes, the Margherita, Garden Veggie, and Roasted Veg pizzas are vegetarian. All pizzas are prepared in a shared kitchen.",
+      "miss": null,
+      "topic": null,
+      "topics": [],
+      "admitted": false
+    },
+    {
+      "q": "Does this restaurant serve alcohol?",
+      "answerable": false,
+      "subject": "alcohol",
+      "answer": "I do not know. Please ask the shop.",
+      "miss": "no_answer",
+      "topic": "drinks",
+      "topics": [
+        "drinks"
+      ],
+      "admitted": true
+    },
+    {
+      "q": "That's fine. What is the ambience like there?",
+      "answerable": false,
+      "subject": "atmosphere",
+      "answer": "I do not have information about the ambience at Little Oven Pizza.",
+      "miss": null,
+      "topic": null,
+      "topics": [],
+      "admitted": false
+    },
+    {
+      "q": "Could I bring my dog there?",
+      "answerable": false,
+      "subject": "dogs",
+      "answer": "I do not have information on whether dogs are allowed.",
+      "miss": "not_in_site",
+      "topic": "dogs",
+      "topics": [
+        "dogs"
+      ],
+      "admitted": false
+    },
+    {
+      "q": "Do they offer a happy hour?",
+      "answerable": false,
+      "subject": "happy hour",
+      "answer": "The published information does not mention a happy hour.",
+      "miss": "no_answer",
+      "topic": "discounts",
+      "topics": [
+        "discounts"
+      ],
+      "admitted": true
+    },
+    {
+      "q": "Does the restaurant have baby chairs?",
+      "answerable": false,
+      "subject": "high chairs",
+      "answer": "I do not know. Please ask the shop.",
+      "miss": "no_answer",
+      "topic": "children",
+      "topics": [
+        "children"
+      ],
+      "admitted": true
+    },
+    {
+      "q": "Yes please, do they have live music?",
+      "answerable": false,
+      "subject": "live music",
+      "answer": "The shop facts do not mention live music. I do not know.",
+      "miss": "no_answer",
+      "topic": "other",
+      "topics": [
+        "other"
+      ],
+      "admitted": true
+    },
+    {
+      "q": "Do they offer outdoor seating?",
+      "answerable": false,
+      "subject": "outdoor seating",
+      "answer": "I do not have any information about outdoor seating.",
+      "miss": "no_answer",
+      "topic": "seating",
+      "topics": [
+        "seating"
+      ],
+      "admitted": true
+    },
+    {
+      "q": "Do they have parking areas for guests?",
+      "answerable": false,
+      "subject": "parking",
+      "answer": "I could not find any information about parking areas for guests in the shop details.",
+      "miss": "no_answer",
+      "topic": "parking",
+      "topics": [
+        "parking"
+      ],
+      "admitted": true
+    },
+    {
+      "q": "Not yet, do they accept credit cards?",
+      "answerable": false,
+      "subject": "payment",
+      "answer": "The shop facts do not mention whether credit cards are accepted. Please ask the shop.",
+      "miss": "no_answer",
+      "topic": "payment",
+      "topics": [
+        "payment"
+      ],
+      "admitted": true
+    },
+    {
+      "q": "do you happen to know if they take reservations uhhh in advance",
+      "answerable": false,
+      "subject": "reservations",
+      "answer": "The shop facts do not mention whether they take reservations in advance. Please contact Little Oven Pizza directly at 555-0188.",
+      "miss": "no_answer",
+      "topic": "booking",
+      "topics": [
+        "booking"
+      ],
+      "admitted": true
+    },
+    {
+      "q": "Are they still delivering?",
+      "answerable": true,
+      "subject": "delivery",
+      "answer": "Yes, orders are available for pickup or delivery, and delivery is free.",
+      "miss": null,
+      "topic": null,
+      "topics": [],
+      "admitted": false
+    },
+    {
+      "q": "Are your pizzas gluten-free?",
+      "answerable": true,
+      "subject": "gluten-free",
+      "answer": "The Garden Veggie pizza lists milk as an allergen, and the kitchen is shared.",
+      "miss": null,
+      "topic": null,
+      "topics": [],
+      "admitted": false
+    },
+    {
+      "q": "How late are they open?",
+      "answerable": true,
+      "subject": "hours",
+      "answer": "Little Oven Pizza is open Tuesday to Sunday from 12 pm to 9 pm, and closed on Mondays.",
+      "miss": null,
+      "topic": null,
+      "topics": [],
+      "admitted": false
+    },
+    {
+      "q": "What are the prices?",
+      "answerable": true,
+      "subject": "price",
+      "answer": "Pizzas range from $12.00 for the Margherita up to $14.00 for the Pepperoni. All pizzas are 12 inches.",
+      "miss": null,
+      "topic": null,
+      "topics": [],
+      "admitted": false
+    },
+    {
+      "q": "How big is the extra large?",
+      "answerable": true,
+      "subject": "size",
+      "answer": "All pizzas are 12 inches.",
+      "miss": null,
+      "topic": null,
+      "topics": [],
+      "admitted": false
+    },
+    {
+      "q": "Is there a vegetarian specialty pizza option available?",
+      "answerable": true,
+      "subject": "vegetarian",
+      "answer": "Yes, the Garden Veggie and the Roasted Veg are vegetarian specialty pizza options.",
+      "miss": null,
+      "topic": null,
+      "topics": [],
+      "admitted": false
+    },
+    {
+      "q": "Do they do delivery?",
+      "answerable": true,
+      "subject": "delivery",
+      "answer": "Yes, they offer delivery and it is free. You can also choose pickup.",
+      "miss": null,
+      "topic": null,
+      "topics": [],
+      "admitted": false
+    },
+    {
+      "q": "Do you have gluten free options?",
+      "answerable": true,
+      "subject": "gluten-free",
+      "answer": "We have the Garden Veggie pizza, which features a gluten-free crust and lists milk as an allergen. Please note that all pizzas are prepared in a shared kitchen.",
+      "miss": null,
+      "topic": null,
+      "topics": [],
+      "admitted": false
+    },
+    {
+      "q": "Are they open on Monday evenings?",
+      "answerable": true,
+      "subject": "hours",
+      "answer": "No, Little Oven Pizza is closed on Mondays.",
+      "miss": null,
+      "topic": null,
+      "topics": [],
+      "admitted": false
+    },
+    {
+      "q": "How big is a large?",
+      "answerable": true,
+      "subject": "size",
+      "answer": "All pizzas at Little Oven Pizza are 12 inches in size.",
+      "miss": null,
+      "topic": null,
+      "topics": [],
+      "admitted": false
+    },
+    {
+      "q": "Is the thin crust the same price?",
+      "answerable": false,
+      "subject": "crust",
+      "answer": "The facts do not mention a thin crust option or its price. All pizzas are 12 inches.",
+      "miss": "no_answer",
+      "topic": "prices",
+      "topics": [
+        "prices"
+      ],
+      "admitted": true
+    },
+    {
+      "q": "Do you have any pizza specials?",
+      "answerable": false,
+      "subject": "deals",
+      "answer": "We do not currently list any pizza specials on our menu. All our available pizzas and their prices can be found on our regular menu.",
+      "miss": "not_in_site",
+      "topic": "menu",
+      "topics": [
+        "menu"
+      ],
+      "admitted": false
+    },
+    {
+      "q": "How about cinnamon bread sticks?",
+      "answerable": false,
+      "subject": "dessert",
+      "answer": "Little Oven Pizza does not offer cinnamon bread sticks on the menu. We currently serve pizzas only.",
+      "miss": "not_in_site",
+      "topic": "other",
+      "topics": [
+        "other"
+      ],
+      "admitted": false
+    },
+    {
+      "q": "what kinds of soda do they have?",
+      "answerable": false,
+      "subject": "drinks",
+      "answer": "The published menu lists pizzas, but it does not mention any sodas or drinks. Please ask the shop for details.",
+      "miss": "no_answer",
+      "topic": "other",
+      "topics": [
+        "other"
+      ],
+      "admitted": true
+    },
+    {
+      "q": "Can I please get extra cheese?",
+      "answerable": false,
+      "subject": "extra toppings",
+      "answer": "I am sorry, but the published menu does not mention an option for extra cheese.",
+      "miss": "no_answer",
+      "topic": "custom orders",
+      "topics": [
+        "custom orders"
+      ],
+      "admitted": true
+    },
+    {
+      "q": "Can I do a half-and-half for no extra charge?",
+      "answerable": false,
+      "subject": "half and half",
+      "answer": "I do not have information about half-and-half pizzas in the shop facts. Please contact the shop directly for details.",
+      "miss": "not_in_site",
+      "topic": "prices",
+      "topics": [
+        "prices"
+      ],
+      "admitted": false
+    },
+    {
+      "q": "Do they take credit cards online or do I have to pay in person?",
+      "answerable": false,
+      "subject": "payment",
+      "answer": "I do not know whether they take credit cards online or in person. Please ask the shop.",
+      "miss": "no_answer",
+      "topic": "payment",
+      "topics": [
+        "payment",
+        "online ordering"
+      ],
+      "admitted": true
+    },
+    {
+      "q": "How many slices does the large have?",
+      "answerable": false,
+      "subject": "slices",
+      "answer": "The facts do not state how many slices the large pizza has. All pizzas are 12 inches.",
+      "miss": "no_answer",
+      "topic": "portions",
+      "topics": [
+        "portions"
+      ],
+      "admitted": true
+    },
+    {
+      "q": "How long until my order is ready?",
+      "answerable": false,
+      "subject": "waiting time",
+      "answer": "I do not have information on how long orders take to be ready. Please ask the shop.",
+      "miss": "not_in_site",
+      "topic": "waiting time",
+      "topics": [
+        "waiting time"
+      ],
+      "admitted": false
+    },
+    {
+      "q": "How much is an order of wings?",
+      "answerable": false,
+      "subject": "wings",
+      "answer": "Little Oven Pizza only offers pizzas on their menu, so wings are not available.",
+      "miss": null,
+      "topic": null,
+      "topics": [],
+      "admitted": false
+    }
+  ]
+}
