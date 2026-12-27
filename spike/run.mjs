@@ -82,7 +82,7 @@ const origin = `http://127.0.0.1:${server.address().port}`;
 
 // Headless Chrome over the DevTools protocol, with Node's own WebSocket. No packages.
 const profile = await mkdtemp(join(tmpdir(), "never-heard-spike-"));
-const chrome = spawn(CHROME, ["--headless=new", "--remote-debugging-port=0", `--user-data-dir=${profile}`, "--no-first-run", "about:blank"], { stdio: ["ignore", "ignore", "pipe"] });
+const chrome = spawn(CHROME, ["--headless=new", "--remote-debugging-port=0", `--user-data-dir=${profile}`, "--no-first-run", "--use-mock-keychain", "about:blank"], { stdio: ["ignore", "ignore", "pipe"] });
 const wsUrl = await new Promise((resolve, reject) => {
   let err = "";
   chrome.stderr.on("data", (d) => { err += d; const hit = err.match(/DevTools listening on (ws:\/\/\S+)/); if (hit) resolve(hit[1]); });
